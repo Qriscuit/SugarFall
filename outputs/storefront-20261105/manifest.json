@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-05",
+  "screenshot_count": 7,
+  "banner": {
+    "file": "sugarfall-feature-1024x500.png",
+    "width": 1024,
+    "height": 500,
+    "bit_depth": 8,
+    "png_color_type": 2,
+    "bytes": 828221,
+    "sha256": "146af74e24da0ca6a3d629ca332deb209228316834b240ed93faf2e304db4b3d"
+  },
+  "screenshots": [
+    {
+      "order": 1,
+      "file": "screenshots/01-bakery-gameplay.png",
+      "title": "Bakery gameplay",
+      "description": "Doughnuts, cookie pegs and collecting cups.",
+      "alt": "Doughnuts hit silver cookie pegs above five collecting cups in Bakery.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 2189296,
+      "sha256": "4278bb83fadcd70b510c1207a23c2eab1dd4f390efb21df0a01c1b9f4533e63f"
+    },
+    {
+      "order": 2,
+      "file": "screenshots/02-gelato-aim.png",
+      "title": "Aim with gravity",
+      "description": "Gelato with its curved aim preview.",
+      "alt": "Gelato ice cream follows a curved dotted aim preview toward waffle pegs.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 1835541,
+      "sha256": "969c811cd5ab8016bf1e906d5ea3f40f695189419143909467df0df25a638bc9"
+    },
+    {
+      "order": 3,
+      "file": "screenshots/03-crystal-prism.png",
+      "title": "Crystal gameplay",
+      "description": "Straight shots and a live timed ×2 pickup.",
+      "alt": "Crystal candy ricochets through pegs beside a floating timed ×2 pickup.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 1814192,
+      "sha256": "a6106b65448a1366206db8f1a7cb5bab09cdb5cd6a8b7f69acdfcbd64200ca9a"
+    },
+    {
+      "order": 4,
+      "file": "screenshots/04-gelato-upgrades.png",
+      "title": "Choose upgrades",
+      "description": "The current branching Gelato upgrade map.",
+      "alt": "Gelato upgrades branch across a ceramic garden map with owned and available nodes.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 2140629,
+      "sha256": "802205a3982e73840368603462ce7d8ab82d980e2fea894fe2e1d50a2220c22a"
+    },
+    {
+      "order": 5,
+      "file": "screenshots/05-bakery-jam.png",
+      "title": "Jam Burst",
+      "description": "An earned Jam Burst hit between cookie pegs.",
+      "alt": "A Jam Burst hit links gold cookie pegs while doughnuts fall through Bakery.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 2220939,
+      "sha256": "006bab8bf41ee64bee7f2ed37e676f798d4bad038cdb402f93b39ef0655eee52"
+    },
+    {
+      "order": 6,
+      "file": "screenshots/06-gelato-twins.png",
+      "title": "Twin launchers",
+      "description": "Two launchers with separate dotted previews.",
+      "alt": "Two Gelato launchers show dotted aim paths above ice cream and gold waffle pegs.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 1951808,
+      "sha256": "674fa3b7db2920ece766979b52f02199cb47b4e8a428ddb292c51d893d00c81b"
+    },
+    {
+      "order": 7,
+      "file": "screenshots/07-crystal-multiply.png",
+      "title": "Multiply candy",
+      "description": "Immediately after a real ×2 pickup doubles five live balls to ten.",
+      "alt": "Ten live candy balls appear after collecting Crystal’s ×2 pickup.",
+      "width": 1080,
+      "height": 1920,
+      "bit_depth": 8,
+      "png_color_type": 2,
+      "bytes": 1812641,
+      "sha256": "55263065f561aeee04f11a43e2349797e1976f6ad8933e53b3587b75df864304"
+    }
+  ],
+  "screenshots_provenance": "Actual uncomposited current-workspace game renderer, nondebug public Windows export. Progress and wallets staged in isolated memory; normal physics and earned-ability APIs. Zero player-profile IO.",
+  "banner_provenance": "Built-in Imagegen adaptation of the supplied banner. Exact-size Lanczos reduction and RGB PNG encoding only after generation.",
+  "evidence": [
+    "screenshots/capture-report.json",
+    "screenshots/source-evidence.json",
+    "screenshots/screenshots-validation.json",
+    "qa/independent-screenshots-review.json",
+    "qa/independent-banner-review.json"
+  ],
+  "physical_android_verified": false,
+  "distribution": "Local deliverables. No store or Drive upload."
+}

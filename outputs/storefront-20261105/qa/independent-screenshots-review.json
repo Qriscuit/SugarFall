@@ -1,0 +1,114 @@
+{
+  "status": "passed",
+  "date": "2026-11-05",
+  "reviewer": "independent agent /root/store_assets_review",
+  "scope": "Full-size visual inspection and independent PNG/capture-source evidence validation.",
+  "images": [
+    {
+      "file": "01-bakery-gameplay.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 2189296,
+      "sha256": "4278bb83fadcd70b510c1207a23c2eab1dd4f390efb21df0a01c1b9f4533e63f",
+      "visual_review": "passed",
+      "notes": "Doughnuts, damaged silver pegs, hit values and live time pickup visible; tray and cup text contained."
+    },
+    {
+      "file": "02-gelato-aim.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 1835541,
+      "sha256": "969c811cd5ab8016bf1e906d5ea3f40f695189419143909467df0df25a638bc9",
+      "visual_review": "passed",
+      "notes": "Aligned rotated spout and dotted trajectory, live ice cream and wafer contacts visible; cup text contained."
+    },
+    {
+      "file": "03-crystal-prism.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 1814192,
+      "sha256": "a6106b65448a1366206db8f1a7cb5bab09cdb5cd6a8b7f69acdfcbd64200ca9a",
+      "visual_review": "passed",
+      "notes": "Straight-shot preview, crystal contacts and live timed x2 offer visible; HUD readable."
+    },
+    {
+      "file": "04-gelato-upgrades.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 2140629,
+      "sha256": "802205a3982e73840368603462ce7d8ab82d980e2fea894fe2e1d50a2220c22a",
+      "visual_review": "passed",
+      "notes": "Native garden upgrade map with owned checks and available branches; artwork unobstructed and bottom controls contained."
+    },
+    {
+      "file": "05-bakery-jam.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 2220939,
+      "sha256": "006bab8bf41ee64bee7f2ed37e676f798d4bad038cdb402f93b39ef0655eee52",
+      "visual_review": "passed",
+      "notes": "Natural Jam impact visibly links gold cookie pegs with ring and pink beam."
+    },
+    {
+      "file": "06-gelato-twins.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 1951808,
+      "sha256": "674fa3b7db2920ece766979b52f02199cb47b4e8a428ddb292c51d893d00c81b",
+      "visual_review": "passed",
+      "notes": "Two aligned spouts, separate colored dotted previews and live shots over gold wafers."
+    },
+    {
+      "file": "07-crystal-multiply.png",
+      "dimensions": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "bytes": 1812641,
+      "sha256": "55263065f561aeee04f11a43e2349797e1976f6ad8933e53b3587b75df864304",
+      "visual_review": "passed",
+      "notes": "Live duplicated candy pairs and fading x2 feedback visible after real pickup collection."
+    }
+  ],
+  "all_images_visually_reviewed": true,
+  "developer_overlays_or_black_bars_found": false,
+  "clipped_hud_or_cup_text_found": false,
+  "source_resource_count": 491,
+  "source_evidence_sha256": "fd0347e2b05a365399783f7ea96e049e67395d24c3eaf787f974bc9764849294",
+  "fixture_sha256": "4c4d5024c486eecdb6ce371f361677eae83ac64ea56c54e882dbf68fce18a338",
+  "fixture_isolated_copy_identical": true,
+  "isolated_profiles": true,
+  "capture_report_sha256": "0a4808c4bb45e3994530c673f2361c9b25be2885eddb16e8469cc958c1f8b2a7",
+  "current_workspace_parity": true,
+  "isolated_project_parity": true,
+  "profile_io": 0,
+  "public_nondebug": true,
+  "staged_campaign_state": true,
+  "map_coin_purchases": 22,
+  "prism_ball_counts": {
+    "before": 5,
+    "after": 10,
+    "duplicated": 5
+  },
+  "material_issues": [],
+  "limits": "Desktop GPU rendering from a staged isolated campaign; not physical Android capture, acceptance or an assertion of progression speed."
+}

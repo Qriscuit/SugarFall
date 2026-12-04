@@ -46,6 +46,7 @@ The current Android test download is [v0.7.21-preview, code 48](PLINKO/docs/ANDR
 - [Area status](AREA_STATUS.md): built, integrated and verified are separate states.
 - [Engineering guide](PLINKO/docs/engineering/README.md) covers the Godot runtime, build history, verification, and platform systems.
 - [Workstation handoff](PLINKO/docs/engineering/WORKSTATION_HANDOFF.md) covers restoring the project on another PC and continuing the development workflow.
+- [Marketing assets](concept-art/marketing-exports/README.md) links store graphics, trailer cuts, and source artwork.
 - [Launch tracker](outputs/launch-tracker-01a18eec/Sugarfall%20Launch%20Tracker.xlsx): outstanding fixes and change history.
 - [Game and design notes](PLINKO/README.md): mechanics and earlier preview deliveries.
 - [Signing and recovery](PLINKO/docs/RELEASE_SIGNING.md): release identity and private local key handling.

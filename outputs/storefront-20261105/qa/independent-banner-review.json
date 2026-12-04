@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "date": "2026-11-05",
+  "reviewer": "independent agent /root/store_assets_review",
+  "file": "C:\\Users\\Hursh\\Documents\\Plinko\\concept-art\\storefront-v3\\exports\\sugarfall-feature-1024x500.png",
+  "dimensions": [
+    1024,
+    500
+  ],
+  "mode": "RGB",
+  "png_bit_depth": 8,
+  "png_color_type": 2,
+  "bytes": 828221,
+  "sha256": "146af74e24da0ca6a3d629ca332deb209228316834b240ed93faf2e304db4b3d",
+  "below_15_decimal_mb": true,
+  "delivery_copy_identical": true,
+  "visual_review_at_native_dimensions": {
+    "exact_title_text": "Sugarfall",
+    "title_readable": true,
+    "mabel_face_and_presenting_hands_inside_frame": true,
+    "reference_identity_and_pose_preserved": true,
+    "three_food_collision_scenes_readable": true,
+    "reference_mint_copper_lilac_palette_preserved": true,
+    "no_blank_border_or_unrequested_copy": true,
+    "material_issues": [],
+    "notes": "Inspected native1024x500 PNG: cream copper title clear, smiling Mabel right, doughnut-cookie, scoop-waffle and candy-gem contacts visible. Presenting hands read naturally. Full-bleed composition preserves the reference layout in requested proportions."
+  }
+}

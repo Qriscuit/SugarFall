@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-10",
+  "status": "passed",
+  "source": {
+    "description": "User-supplied square illustration of Mabel holding a pink doughnut",
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "bytes": 2630051,
+    "sha256": "0021679c436557ae52087f933aee9664a319846d441544cf47c0f30cd1edcc52"
+  },
+  "asset_directory": "PLINKO/data/art/branding",
+  "assets": [
+    {
+      "file": "sugarfall_icon.png",
+      "role": "Project and legacy Android icon",
+      "dimensions": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "bytes": 412716,
+      "sha256": "593324ca3d4eae036e53c1f4e189bfd4fab113d8e5ca17b2a6999b7bfff5767e",
+      "processing": "Lanczos resize of the supplied square artwork"
+    },
+    {
+      "file": "sugarfall_adaptive_foreground.png",
+      "role": "Android adaptive color artwork",
+      "dimensions": [
+        432,
+        432
+      ],
+      "mode": "RGB",
+      "bytes": 137983,
+      "sha256": "61b8bf5ea894d3b2b10b508d4fdd547905957db2d623625fbc61d0aebc503c28",
+      "processing": "Lanczos resize to 280 square, placed at (66, 62) on the adaptive canvas, with edge pixels extended into the overscan"
+    },
+    {
+      "file": "sugarfall_adaptive_background.svg",
+      "role": "Android adaptive mint background layer",
+      "dimensions": [
+        432,
+        432
+      ],
+      "bytes": 304,
+      "sha256": "0f54feb7b48b541107203ece28f1c71bc4996df4474f63ec516f4817cc4ca38d",
+      "processing": "Existing mint gradient layer"
+    },
+    {
+      "file": "sugarfall_adaptive_monochrome.png",
+      "role": "Android themed doughnut silhouette",
+      "dimensions": [
+        432,
+        432
+      ],
+      "mode": "RGBA",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "max_nonzero_alpha_radius_px": 122.51,
+      "safe_radius_px": 132,
+      "bytes": 14343,
+      "sha256": "bebc4c35b75ae401c8575f5597fbdfaa543fd1f4d037529e56c8dd95ec9129a1",
+      "processing": "A flat doughnut drawn from the supplied artwork's motif, with transparent ring and sprinkle cutouts"
+    },
+    {
+      "file": "sugarfall_icon.ico",
+      "role": "Windows executable and taskbar icon",
+      "square_frame_dimensions": [
+        16,
+        32,
+        48,
+        64,
+        128,
+        256
+      ],
+      "bytes": 188764,
+      "sha256": "7990cfd4eda9cfb7ad3f057017434fb07d7fe3b6a7d68f0599aae37ae9d3093e",
+      "processing": "Lanczos resize of the original artwork into all six ICO PNG frames"
+    }
+  ],
+  "review": {
+    "file": "icon-mask-review.png",
+    "sha256": "ef7ef458b12cce90bf11819c14238b24e0553d44562713bb7d56a733ecf82404",
+    "simulation": "Central 288-pixel launcher viewport with circle and squircle masks. Samples at 188, 48 and 24 pixels.",
+    "observed": "Mabel's face and the doughnut hole remain readable across the tested launcher masks. The circular mask trims the edge of the hair and shoulder. The themed artwork retains its ring and sprinkle cutouts."
+  },
+  "references": [
+    "https://developer.android.com/develop/ui/compose/system/icon_design_adaptive",
+    "https://docs.godotengine.org/en/stable/tutorials/export/changing_application_icon_for_windows.html"
+  ]
+}
