@@ -1,0 +1,19 @@
+digraph Sugarfall {
+  graph [rankdir=TB, bgcolor="white", pad=0.18, nodesep=0.22, ranksep=0.42, splines=ortho]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13, color="#82958e", fillcolor="#f4f8f5", fontcolor="#192b26", penwidth=1.1, margin="0.17,0.13"]
+  edge [color="#748780", penwidth=1.2, arrowsize=0.65]
+
+  project [label="project.godot\nEntrypoint and viewport"]
+  startup [label="Startup\nLoads and warms the main scene"]
+  main [label="Main controller\nOwns game mode and active run", fillcolor="#d7eae0", penwidth=1.5]
+  project -> startup -> main
+
+  simulation [label="Simulation\nAim and collisions"]
+  screens [label="Presentation\nScreens and audio"]
+  campaign [label="Area data\nTrays and upgrades"]
+  save [label="Persistence\nCampaign and run"]
+  platform [label="Android\nBilling and ads"]
+  {rank=same; simulation screens campaign save platform}
+  simulation -> screens -> campaign -> save -> platform [style=invis]
+  main -> {simulation screens campaign save platform}
+}

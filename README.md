@@ -37,13 +37,15 @@ A portrait arcade game built in Godot, with three themed areas: Bakery, Gelato G
 
 Open **`PLINKO/project.godot` in Godot 4.6.3**. The entry scene is `startup.tscn`; it loads the game behind the studio heartbeat and cream reveal. The [Windows v0.7.13 preview](PLINKO/docs/WINDOWS_SUGARFALL_v0.7.13.md) uses left-click hold to steer; its live mouse acceptance remains open. Android phone acceptance remains part of the release checklist.
 
-The current test download is **v0.7.17-preview (code 44)**. See [the verified APK record](PLINKO/docs/ANDROID_SUGARFALL_v0.7.17.json) and [download links](PLINKO/BUILD_LINKS.txt). The separate current public candidate is **v0.8.0-rc3/code 43**, with a signed APK and AAB. Physical-phone acceptance, actual SDK playback and real purchase verification remain open.
+The current Android test download is [v0.7.21-preview, code 48](PLINKO/docs/ANDROID_SUGARFALL_v0.7.21.md). The current signed Play candidate is [v0.8.0-rc8, code 49](PLINKO/docs/ANDROID_SUGARFALL_v0.8.0-rc8.md). The [build links](PLINKO/BUILD_LINKS.txt) identify the APK and AAB files. Physical-phone acceptance and live ad and purchase verification remain open.
 
 ## Production records
 
 - [Google Play release queue](PLINKO/docs/GOOGLE_PLAY_READINESS.md): the dated requirements audit, 4 November signing/upload handoff and remaining work.
 - [Area template](AREA_CHECKLIST.md): use this before building another area.
 - [Area status](AREA_STATUS.md): built, integrated and verified are separate states.
+- [Engineering guide](PLINKO/docs/engineering/README.md) covers the Godot runtime, build history, verification, and platform systems.
+- [Workstation handoff](PLINKO/docs/engineering/WORKSTATION_HANDOFF.md) covers restoring the project on another PC and continuing the development workflow.
 - [Launch tracker](outputs/launch-tracker-01a18eec/Sugarfall%20Launch%20Tracker.xlsx): outstanding fixes and change history.
 - [Game and design notes](PLINKO/README.md): mechanics and earlier preview deliveries.
 - [Signing and recovery](PLINKO/docs/RELEASE_SIGNING.md): release identity and private local key handling.

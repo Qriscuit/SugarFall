@@ -1,0 +1,12 @@
+{
+  "source": "7fdb34a",
+  "preset": "Windows",
+  "runtime": "Godot 4.6.3",
+  "platform": "Windows x64",
+  "bytes": 201639016,
+  "sha256": "c7ed92ffdbe3a5941160194efbe05c0ec8019b8e98b966a513f6722577b1773e",
+  "separatePck": false,
+  "frames": 150,
+  "exportExit": 0,
+  "launchExit": 0
+}

@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-27",
+  "sourceBaseline": "7fdb34a",
+  "profile": "Scratch Git archive and redirected app data",
+  "results": [
+    {
+      "test": "PLINKO/tests/first_run_guide_preview.gd",
+      "summary": "FIRST_RUN_GUIDE_PREVIEW captures=36 failed=0"
+    },
+    {
+      "test": "PLINKO/tests/pause_visual_qa.gd",
+      "summary": "PAUSE_PREVIEW_RESULT passed=381 failed=0 captures=57"
+    },
+    {
+      "test": "PLINKO/tests/area_completion_visual_qa.gd",
+      "summary": "AREA_COMPLETION_PREVIEW_RESULT passed=287 failed=0 captures=58"
+    },
+    {
+      "test": "PLINKO/tests/upgrade_selection_visual_qa.gd",
+      "summary": "UPGRADE_SELECTION_PREVIEW_RESULT passed=347 failed=0 captures=40"
+    }
+  ],
+  "figures": {
+    "pause_visual_qa/bakery-play-450x800.png": "source-bakery-play.png",
+    "pause_visual_qa/bakery-paused-450x800.png": "source-bakery-paused.png",
+    "area_completion_visual_qa/crystal-clear-450x800.png": "source-crystal-result.png",
+    "upgrade_selection_visual_qa/gelato-power-selected-affordable-450x800.png": "source-gelato-upgrade.png"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "capture_date": "2026-11-27",
+  "source_baseline": "7fdb34a",
+  "profile": "A separate redirected APPDATA and LOCALAPPDATA per build; verified by an OS.get_user_data_dir probe",
+  "results": [
+    {
+      "version": "0.5.4",
+      "artifact": "PLINKO/builds/Sugarfall-v0.5.4-Windows-Preview-2026-10-23/Sugarfall.exe",
+      "sha256": "cec8af4895e0d785f2f1b48f801db0b81b46684e3b3cbf70e761fcabe7ed5ecf",
+      "exit": 0,
+      "frames": 150,
+      "fps": 30,
+      "screen": "windows-0.5.4-first-screen.png",
+      "screenshot_frame_zero_based": 149,
+      "dimensions": [
+        450,
+        800
+      ],
+      "graphics": "OpenGL API 3.3.0 - Build 31.0.101.5186 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics",
+      "certificate_store_warning": true
+    },
+    {
+      "version": "0.6.0",
+      "artifact": "PLINKO/builds/Sugarfall-v0.6.0-Windows-Preview-2026-10-24/Sugarfall.exe",
+      "sha256": "fe28b314bbba8878cb2d605560193de536d71fe9889752d5a3fdb728c7676415",
+      "exit": 0,
+      "frames": 150,
+      "fps": 30,
+      "screen": "windows-0.6.0-first-screen.png",
+      "screenshot_frame_zero_based": 149,
+      "dimensions": [
+        450,
+        800
+      ],
+      "graphics": "OpenGL API 3.3.0 - Build 31.0.101.5186 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics",
+      "certificate_store_warning": true
+    },
+    {
+      "version": "0.6.1",
+      "artifact": "PLINKO/builds/Sugarfall-v0.6.1-Windows-Preview-2026-10-24/Sugarfall.exe",
+      "sha256": "05d72f78adada4910565991ed8e5de6a2563c1f33ce0a76bd4691259390efac1",
+      "exit": 0,
+      "frames": 150,
+      "fps": 30,
+      "screen": "windows-0.6.1-first-screen.png",
+      "screenshot_frame_zero_based": 149,
+      "dimensions": [
+        450,
+        800
+      ],
+      "graphics": "OpenGL API 3.3.0 - Build 31.0.101.5186 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics",
+      "certificate_store_warning": true
+    },
+    {
+      "version": "0.7.13",
+      "artifact": "PLINKO/builds/Sugarfall-v0.7.13-Windows-Preview-2026-11-05/Sugarfall.exe",
+      "sha256": "2d2de6d030ab378b00a3dc58cfc7b5760407e879311e23fe8d9bc3aecb648bd9",
+      "exit": 0,
+      "frames": 150,
+      "fps": 30,
+      "screen": "windows-0.7.13-first-screen.png",
+      "screenshot_frame_zero_based": 149,
+      "dimensions": [
+        450,
+        800
+      ],
+      "graphics": "OpenGL API 3.3.0 - Build 31.0.101.5186 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics",
+      "certificate_store_warning": true
+    },
+    {
+      "version": "0.7.19",
+      "artifact": "PLINKO/builds/Sugarfall-v0.7.19-Windows-Preview-2026-11-10/Sugarfall.exe",
+      "sha256": "60bd61d4d5a15b9a4f25dfeaa52f1d6601b6ca382a712a72c1c2a27bf2418629",
+      "exit": 0,
+      "frames": 150,
+      "fps": 30,
+      "screen": "windows-0.7.19-first-screen.png",
+      "screenshot_frame_zero_based": 149,
+      "dimensions": [
+        450,
+        800
+      ],
+      "graphics": "OpenGL API 3.3.0 - Build 31.0.101.5186 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics",
+      "certificate_store_warning": true
+    }
+  ]
+}

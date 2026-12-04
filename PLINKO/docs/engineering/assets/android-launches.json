@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-27",
+  "system": "Android 37.0 x86_64 virtual device in airplane mode",
+  "arm64Translation": "libndk_translation.so",
+  "dimensions": [
+    540,
+    960
+  ],
+  "cataloguedApks": 48,
+  "softwareBackend": "SwiftShader",
+  "renderingIssue": "CanvasShaderGLES3 program linking failed at GL_MAX_FRAGMENT_UNIFORM_VECTORS",
+  "initialInstallationChecks": [
+    {
+      "version": "0.7.21-preview",
+      "code": 48,
+      "package": "org.pegfoundry.prototype.preview",
+      "install": "passed"
+    },
+    {
+      "version": "0.8.0-rc8",
+      "code": 49,
+      "package": "com.sungati.sugarfall",
+      "install": "passed"
+    },
+    {
+      "version": "0.5.1-preview",
+      "code": 6,
+      "package": "org.pegfoundry.prototype.preview",
+      "install": "passed"
+    },
+    {
+      "version": "0.6.1-preview",
+      "code": 11,
+      "package": "org.pegfoundry.prototype.preview",
+      "install": "passed"
+    },
+    {
+      "version": "0.7.0-preview",
+      "code": 25,
+      "package": "org.pegfoundry.prototype.preview",
+      "install": "passed"
+    }
+  ],
+  "successfulBackend": "OpenGL ES translator using Intel Iris Xe host graphics",
+  "visualChecks": [
+    {
+      "version": "0.7.21-preview",
+      "package": "org.pegfoundry.prototype.preview",
+      "code": 48,
+      "apkSha256": "c3d462be38c80c42c9de51f92771bbdb403a7434b72a800f248237d28e3a74a3",
+      "observation": "First-run guide, Play, drag-to-aim, cookie hit, one earned coin",
+      "screenshots": [
+        "android-preview-0.7.21-home.png",
+        "android-preview-0.7.21-aim.png",
+        "android-preview-0.7.21-first-coin.png"
+      ]
+    },
+    {
+      "version": "0.8.0-rc8",
+      "package": "com.sungati.sugarfall",
+      "code": 49,
+      "apkSha256": "9547f95db9b1f74ee840a6d18e2b95372c4a25657067808589a46777f49d9d85",
+      "observation": "Studio startup and rendered Bakery first-run guide",
+      "screenshots": [
+        "android-rc8-home.png"
+      ]
+    }
+  ]
+}
