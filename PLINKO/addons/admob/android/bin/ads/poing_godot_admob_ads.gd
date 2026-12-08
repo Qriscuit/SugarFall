@@ -37,7 +37,8 @@ func _get_android_libraries(_platform: EditorExportPlatform, debug: bool) -> Pac
 
 	return PackedStringArray([
 		"%s/poing-godot-admob-%s-%s.aar" % [base, PLUGIN_NAME, variant],
-		"%s/poing-godot-admob-core-%s.aar" % [base, variant]
+		"%s/poing-godot-admob-core-%s.aar" % [base, variant],
+		"%s/sugarfall-admob-policy.aar" % base,
 	])
 
 func _get_android_dependencies(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:

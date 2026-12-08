@@ -135,12 +135,15 @@ static func validate_and_decode(snapshot, game) -> Dictionary:
 	var root_keys = STATE_FIELDS + ["schema", "area_id", "fingerprint", "run_id", "rng_seed", "rng_state"]
 	if not snapshot.has("schema") or not _integer(snapshot.schema, 1, SCHEMA):
 		return _failure("Unsupported checkpoint schema")
+	var snapshot_area: Variant = snapshot.get("area_id", "bakery" if snapshot.schema < 3 else null)
+	if not snapshot_area is String:
+		return _failure("Invalid checkpoint area")
 	if snapshot.schema==CRYSTAL_SCHEMA:
-		if snapshot.get("area_id")!="crystal": return _failure("Crystal checkpoint schema belongs to Crystal")
+		if snapshot_area!="crystal": return _failure("Crystal checkpoint schema belongs to Crystal")
 		root_keys+=CRYSTAL_FIELDS
-	elif snapshot.get("area_id")=="crystal": return _failure("Crystal checkpoint requires its own run state")
+	elif snapshot_area=="crystal": return _failure("Crystal checkpoint requires its own run state")
 	if (snapshot.schema==BAKERY_SCHEMA or snapshot.schema==BAKERY_QUICK_SCHEMA):
-		if snapshot.get("area_id")!="bakery": return _failure("Jam Burst checkpoint belongs to Bakery")
+		if snapshot_area!="bakery": return _failure("Jam Burst checkpoint belongs to Bakery")
 		root_keys+=BAKERY_FIELDS
 	if snapshot.schema < 4:
 		var legacy_keys = root_keys.duplicate()
@@ -168,7 +171,7 @@ static func validate_and_decode(snapshot, game) -> Dictionary:
 		if snapshot.schema==1: snapshot.merge({"clear_draining":false,"catch_settle_remaining":0.0,"settling_bucket":-1})
 	if not _keys_match(snapshot, root_keys):
 		return _failure("Checkpoint fields are missing or unsupported")
-	if not snapshot.area_id is String or snapshot.area_id!=game.area_id:
+	if snapshot_area!=game.area_id:
 		return _failure("Checkpoint belongs to another area")
 	var expected_fingerprint = content_fingerprint(game.area_id)
 	if not snapshot.fingerprint is String or not compatible_fingerprint(snapshot.fingerprint, expected_fingerprint,game.area_id):

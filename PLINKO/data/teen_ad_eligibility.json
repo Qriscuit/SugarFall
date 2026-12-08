@@ -1,0 +1,14 @@
+{
+  "market_rules": {
+    "BR": null,
+    "DE": 16,
+    "IN": null,
+    "ID": null,
+    "JP": 16,
+    "NL": 16,
+    "KR": 14,
+    "SE": 13,
+    "US": 13
+  },
+  "teen_rewarded_allowlist": []
+}

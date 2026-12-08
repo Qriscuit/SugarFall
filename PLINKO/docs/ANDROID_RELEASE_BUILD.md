@@ -1,8 +1,8 @@
 # Build a signed Android release candidate
 
-The tracked Windows entrypoints prepare the existing toolchain, export unsigned APK/AAB files, sign them with Sugarfall's existing key, and verify the resulting artifacts. They build `com.sungati.sugarfall` with the existing Sugarfall release certificate. The private preview uses a separate package, download and AdMob profile. The current public presets are `0.8.0-rc8`, version code `49`.
+The Windows entrypoints prepare the toolchain, export unsigned APK and AAB files, sign them with Sugarfall’s pinned upload certificate and verify the resulting `com.sungati.sugarfall` artifacts. The preview uses a separate package, download and AdMob profile. The public presets use `0.8.0-rc12`, version code `53`. The local RC12 artifacts use the pending replacement upload key. Confirm key activation and code availability in Play Console before upload or updating the default signing pin. [RC12 build record](ANDROID_SUGARFALL_v0.8.0-rc12.md) · [Key reset record](RELEASE_SIGNING.md#upload-key-reset-preparation-and-pixel-testing).
 
-This procedure produces a signed candidate for Internal testing. Play enrollment, submission and phone acceptance are tracked separately. [Latest local candidate](ANDROID_SUGARFALL_v0.8.0-rc8.md) · [Release queue](GOOGLE_PLAY_READINESS.md).
+This procedure produces a signed candidate for Internal testing. Play enrollment, submission and phone acceptance are tracked separately. [Launch objective](LAUNCH_OBJECTIVE.md) · [Release queue](GOOGLE_PLAY_READINESS.md).
 
 ## Prerequisites
 
@@ -23,6 +23,14 @@ Check the installed tools and public presets without reading signing credentials
 ```powershell
 .\PLINKO\tools\Setup-AndroidRelease.ps1 -Preflight
 ```
+
+For the 13+ ads-and-purchases launch, run the production configuration check before exporting. Pass `-ProductionReadiness` on the production build command as well.
+
+```powershell
+.\PLINKO\tools\Build-AndroidRelease.ps1 -Preflight -ProductionReadiness
+```
+
+The check requires the in-app HTTPS privacy-policy URL, the Cloudflare Worker HTTPS origin, and valid production AdMob identifiers. It runs before export and reports missing or invalid fields by name. Check the Worker’s readiness, Play permissions, privacy-policy content, checkout and ads separately. [Launch checklist](RELEASE_READINESS_CHECKLIST.md).
 
 Optional: prepare the persistent, Git-ignored cache and resolve the build dependencies separately:
 
@@ -45,7 +53,7 @@ The helper refuses to overwrite an existing directory. Omitting `-OutputDirector
 
 The public APK/AAB presets must agree on version and package, enable only ARM64, use `sugarfall_public`, and contain no signing secrets. The builder freezes runtime/import inputs, exports both artifacts without credentials, and rejects source drift. It then loads the owner's DPAPI credential only for standalone signing, pins the exported certificate to Sugarfall's recorded SHA-256, aligns the APK for 16 KB pages, signs the APK and AAB, and clears the credential environment in `finally`.
 
-The independent verifier checks the exact signed artifacts, including package/version/SDK/public configuration, certificate and signatures, payload/source parity, bundled data/assets, ZIP and ELF alignment, and AAB structure. It checks that both manifests use the packaged production app ID and that both artifacts exclude preview ad configuration. Consult the resulting report for the check counts. Play Console acceptance and phone playback are separate checks.
+The independent verifier checks the exact signed artifacts, including package/version/SDK/public configuration, certificate and signatures, payload/source parity, bundled data/assets, ZIP and ELF alignment, and AAB structure. It checks the production app ID in both manifests, the absence of preview ad configuration, and the frozen monetization configuration hash in both artifacts. Consult the resulting report for the check counts. Play Console acceptance and phone playback are separate checks.
 
 Each output directory contains the signed APK and AAB, `build-plan.json`, `source-sha256.json`, `preflight.json`, `unsigned-export.json`, build/signing logs and a `verification` directory. It also contains **public** DER/PEM certificate copies, `certificate.json` and `certificate-sha256.txt`. The private keystore and password are not copied into the output. The local cache's `latest-build-plan.json` is only a convenience pointer; the per-build record is the evidence.
 

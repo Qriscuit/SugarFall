@@ -24,6 +24,18 @@ class InterruptedReady extends "res://scripts/main.gd":
 		guarded = not profile_initialization_complete and FileAccess.get_file_as_bytes(SAVE_FILE) == before_bytes
 		super.load_game()
 
+class BillingStartupGame extends "res://scripts/main.gd":
+	var starts: Array[Dictionary] = []
+	func _ready():
+		setup_native_purchases({"billing":{"worker_url":"https://commerce.example.invalid"}})
+	func native_purchases_available() -> bool:
+		return true
+	func start_native_purchases() -> void:
+		starts.append({"configured":ability_ui.billing.backend_configured(),
+			"under_root":get_parent()==get_tree().root,
+			"current_scene":get_tree().current_scene==self,
+			"startup_blocked":startup_blocked})
+
 func check(ok: bool, label: String):
 	if ok: passed += 1
 	else: failures.append(label)
@@ -56,7 +68,7 @@ func clear_fixture_files():
 		var path = "user://"+name
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
-func seed_profile(kind: String, area: String, reduced: bool) -> Dictionary:
+func seed_profile(kind: String, area: String, reduced: bool, native_ads: Dictionary = {}) -> Dictionary:
 	clear_fixture_files()
 	if kind == "fresh": return {}
 	if kind == "blocked":
@@ -65,6 +77,7 @@ func seed_profile(kind: String, area: String, reduced: bool) -> Dictionary:
 		return {}
 	var g = Seeder.new()
 	g.testing = true; g.sound_on = false; g.reduced_motion = reduced
+	g._loaded_native_ads_state = native_ads
 	g.set_active_area(area); Campaign.apply_local(g,Campaign.default_record())
 	g.first_run_guide.completed = true; g.first_run_guide.active = false
 	g.bank = 2345.67; g.highest_unlocked = 9; g.current_level = 6
@@ -118,6 +131,60 @@ func interrupted_ready():
 	check(equal(Snapshot.capture(g),expected.active_run),"Initialization guard retains every restored active-run field")
 	g.free()
 
+func billing_startup_order():
+	var startup = load("res://startup.tscn").instantiate()
+	startup.testing = true
+	root.add_child(startup)
+	startup.status = "ready"
+	var game = BillingStartupGame.new()
+	game.startup_blocked = true
+	startup.game = game
+	startup.add_child(game)
+	check(game.purchase_store_visible(),"Play billing binds a valid verifier during main initialization")
+	check(game.starts.is_empty(),"No Play inventory request starts while main is still under the startup scene")
+	startup._handoff()
+	startup._handoff()
+	check(game.starts==[{"configured":true,"under_root":true,"current_scene":true,"startup_blocked":false}],
+		"Play billing starts once, after reparenting and assigning main as the current scene")
+	current_scene = null
+	game.free()
+	var direct = BillingStartupGame.new()
+	root.add_child(direct)
+	check(direct.starts==[{"configured":true,"under_root":true,"current_scene":false,"startup_blocked":false}],
+		"Direct main initialization starts Play billing immediately with the configured verifier")
+	direct.free()
+
+func ads_startup_order():
+	var native_ads = {"version":1,"attempts":3,"active_seconds":75.5,"last_counted_run":"fixture-run-2","serial":1,
+		"receipts":[{"id":"fixture-ad-1","run_id":"fixture-run-1","area_id":"bakery"}]}
+	seed_profile("normal", "bakery", true, native_ads)
+	var startup = load("res://startup.tscn").instantiate()
+	startup.testing = true
+	root.add_child(startup)
+	startup.status = "ready"
+	var main_scene = load("res://main.tscn")
+	var game = main_scene.instantiate()
+	game.startup_blocked = true
+	startup.game = game
+	startup.add_child(game)
+	check(game.native_ad_service == null and equal(game._loaded_native_ads_state, native_ads),
+		"Startup hold loads saved ad cadence and receipts without creating the ad provider")
+	startup._handoff()
+	var service = game.native_ad_service
+	check(current_scene == game and service != null and not service.provider._closed,
+		"Studio handoff starts the ad provider after reparenting and keeps it open")
+	check(service != null and equal(service.export_state(), native_ads) and service.has_reward("bakery", "fixture-run-1"),
+		"Delayed ad initialization retains saved cadence and durable receipts")
+	game.finish_startup()
+	check(game.native_ad_service == service, "A duplicate startup finish keeps the same ad provider")
+	current_scene = null
+	game.free()
+	var direct = main_scene.instantiate()
+	root.add_child(direct)
+	check(direct.native_ad_service != null and equal(direct.native_ad_service.export_state(), native_ads),
+		"Direct main startup initializes ads immediately with the same saved state")
+	direct.free()
+
 func run_case(kind: String, area: String, reduced: bool):
 	var label = kind+"/"+area+("/reduced" if reduced else "")
 	var expected = seed_profile(kind,area,reduced)
@@ -150,7 +217,7 @@ func run_case(kind: String, area: String, reduced: bool):
 	check(g.profile_initialization_complete and g.startup_blocked,label+": actual main initialized under studio input/time gate")
 	if kind == "fresh":
 		check(g.mode == "home" and g.area_id == "bakery" and g.bank == 0 and g.run_serial == 0,label+": fresh profile stays at Home without starting a run")
-		check(g.first_run_guide.active and g.first_run_guide.step_id == "welcome",label+": first-use guide remains at welcome")
+		check(g.first_run_guide.active and g.first_run_guide.step_id == "play",label+": first-use guide remains at its opening Play step")
 	elif kind == "blocked":
 		check(g.profile_load_blocked and bytes() == original,label+": corrupt profile blocks writes and preserves bytes")
 	else:
@@ -231,6 +298,8 @@ func preference_discovery():
 func run_all():
 	preference_discovery()
 	interrupted_ready()
+	billing_startup_order()
+	ads_startup_order()
 	await run_case("fresh","bakery",false)
 	for area in ["bakery","gelato","crystal"]:
 		await run_case("normal",area,false)

@@ -19,6 +19,7 @@ var _init_remaining = 0.0
 var _consent_ready = false
 var _consent_loading = false
 var _consent_error = ""
+var _consent_retryable = false
 var _privacy_required = false
 var _privacy_open = false
 var _suspended = false
@@ -40,7 +41,7 @@ func _init(native_adapter: RefCounted = null):
 
 func initialize(config: Dictionary = {}) -> bool:
 	if _closed: return false
-	if _started: return _adapter.available()
+	if _started: return _adapter.available() and AdMobConfig.requests_allowed(_config)
 	var ads = config.get("ads", config)
 	if not ads is Dictionary:
 		_consent_error = "Ads are unavailable."
@@ -49,6 +50,13 @@ func initialize(config: Dictionary = {}) -> bool:
 	var production = OS.has_feature(AdMobConfig.PUBLIC_FEATURE) or (test_mode is bool and not test_mode)
 	if not AdMobConfig.valid(ads, production):
 		_consent_error = "Ads are unavailable."
+		availability_changed.emit();return false
+	if ads.get("age_restricted_treatment", "unspecified") not in ["unspecified", "teen"] \
+		or not ads.get("allow_interstitial", true) is bool:
+		_consent_error = "Ads are unavailable."
+		availability_changed.emit();return false
+	if not AdMobConfig.requests_allowed(ads):
+		_consent_error = AdMobConfig.REQUEST_BLOCKED
 		availability_changed.emit();return false
 	if _adapter == null:
 		if OS.get_name() != "Android" or not Engine.has_singleton("PoingGodotAdMob"):
@@ -75,11 +83,14 @@ func is_initialized() -> bool:
 	return _initialized and not _closed
 
 func is_ready(kind: String) -> bool:
-	return kind in _slots and _initialized and _consent_ready and not _privacy_open and not _closed and not _suspended and _pending.is_empty() and _slots[kind] and Time.get_ticks_msec()-_loaded_at[kind] < MAX_AD_AGE_MS
+	return kind in _slots and _allows_kind(kind) and _initialized and _consent_ready and not _privacy_open and not _closed and not _suspended and _pending.is_empty() and _slots[kind] and Time.get_ticks_msec()-_loaded_at[kind] < MAX_AD_AGE_MS and AdMobConfig.requests_allowed(_config)
+
+func _allows_kind(kind: String) -> bool:
+	return kind != "interstitial" or _config.get("allow_interstitial", true)
 
 func status() -> Dictionary:
 	return {"initialized":is_initialized(),"initializing":_initializing,"consent_ready":_consent_ready,"consent_loading":_consent_loading,
-		"consent_error":_consent_error,"privacy_options_required":_privacy_required,"privacy_open":_privacy_open,
+		"consent_error":_consent_error,"consent_retryable":_consent_retryable,"privacy_options_required":_privacy_required,"privacy_open":_privacy_open,
 		"rewarded_ready":is_ready("rewarded"),"interstitial_ready":is_ready("interstitial"),
 		"loading":_loading.duplicate(),"errors":_errors.duplicate(true),"pending":not _pending.is_empty(),
 		"use_test_ads":_config.get("use_test_ads",false)==true,"native_available":_adapter!=null and _adapter.available()}
@@ -89,27 +100,45 @@ func show(kind: String, request_id: String, context: String = "") -> bool:
 	_pending={"id":request_id,"kind":kind,"context":context,"rewarded":false,"dismissed":false,"grace":-1.0,"reward":{}}
 	_slots[kind]=false
 	availability_changed.emit()
-	if not _adapter.show_ad(kind,request_id,context):
+	if _closed or _pending.is_empty(): return true
+	if not AdMobConfig.requests_allowed(_config):
+		_adapter.discard(kind)
+		_finish("failed", {"message": AdMobConfig.REQUEST_BLOCKED})
+	elif not _adapter.show_ad(kind,request_id,context):
 		_finish("failed",{"message":"The ad could not be shown."})
 	return true
 
 func show_privacy_options() -> bool:
-	if _closed or _adapter==null or not _privacy_required or _privacy_open or _consent_loading or not _pending.is_empty() or _suspended: return false
+	if _closed or _adapter==null or not _privacy_required or _privacy_open or _consent_loading or not _pending.is_empty() or _suspended or not AdMobConfig.requests_allowed(_config): return false
 	_privacy_open=true
 	availability_changed.emit();consent_changed.emit()
+	if _closed: return false
+	if not AdMobConfig.requests_allowed(_config):
+		_on_consent_result(false, _privacy_required, "")
+		return false
 	_adapter.show_privacy_options()
 	return true
 
 func refresh_consent() -> bool:
-	if _closed or not _started or not _pending.is_empty() or _privacy_open or _consent_loading or _suspended: return false
-	_consent_ready=false;_consent_error=""
+	if _closed or not _started or not _pending.is_empty() or _privacy_open or _consent_loading or _suspended or not AdMobConfig.requests_allowed(_config): return false
+	_consent_ready=false;_consent_error="";_consent_retryable=false
 	_consent_loading=true
 	for kind in _slots:
 		_slots[kind]=false;_loading[kind]=false;_generation+=1;_load_tokens[kind]=_generation
 		_adapter.discard(kind)
 	availability_changed.emit();consent_changed.emit()
+	if _closed: return false
+	if not AdMobConfig.requests_allowed(_config):
+		_on_consent_result(false, _privacy_required, "")
+		return false
 	_adapter.begin_consent(_config)
 	return true
+
+func retry_failed_consent() -> bool:
+	# Only a completed initial/update failure permits a new native request. A
+	# missing callback or a privacy-options result must never be reissued here.
+	if not _consent_retryable or _initializing: return false
+	return refresh_consent()
 
 func set_suspended(value: bool):
 	if _suspended==value: return
@@ -153,6 +182,11 @@ func advance(delta: float):
 
 func _on_consent_result(allowed: bool, privacy_required: bool, error: String):
 	if _closed or (not _consent_loading and not _privacy_open): return
+	var policy_allows_requests = AdMobConfig.requests_allowed(_config)
+	allowed = allowed and policy_allows_requests
+	if not policy_allows_requests: error = AdMobConfig.REQUEST_BLOCKED
+	var startup_request = _consent_loading and not _privacy_open
+	_consent_retryable=startup_request and policy_allows_requests and not allowed and not error.is_empty()
 	_consent_loading=false
 	_privacy_open=false;_consent_ready=allowed;_privacy_required=privacy_required;_consent_error=error
 	if not allowed:
@@ -167,6 +201,7 @@ func _on_consent_result(allowed: bool, privacy_required: bool, error: String):
 
 func _on_initialization_result(error: String):
 	if _closed or not _initializing: return
+	if not AdMobConfig.requests_allowed(_config): error = AdMobConfig.REQUEST_BLOCKED
 	_initializing=false;_initialized=error.is_empty()
 	if not error.is_empty(): _consent_error=error
 	availability_changed.emit()
@@ -175,13 +210,17 @@ func _on_initialization_result(error: String):
 func _preload():
 	if not _initialized or not _consent_ready or _closed or _suspended or _privacy_open or not _pending.is_empty(): return
 	for kind in _slots:
-		if _slots[kind] or _loading[kind] or _retry_remaining[kind]>0: continue
+		if not _allows_kind(kind) or _slots[kind] or _loading[kind] or _retry_remaining[kind]>0: continue
+		if _closed or not AdMobConfig.requests_allowed(_config): return
 		var unit: String = _config[kind + "_unit_id"]
 		_generation+=1;_load_tokens[kind]=_generation;_loading[kind]=true;_load_remaining[kind]=LOAD_TIMEOUT
 		_adapter.load_ad(kind,unit,_generation)
 
 func _on_ad_loaded(kind: String, token: int):
 	if _closed or kind not in _slots or token!=_load_tokens[kind] or not _loading[kind]: return
+	if not AdMobConfig.requests_allowed(_config):
+		_on_ad_load_failed(kind, token, {"message": AdMobConfig.REQUEST_BLOCKED})
+		return
 	_loading[kind]=false;_slots[kind]=true;_loaded_at[kind]=Time.get_ticks_msec()
 	_retry_remaining[kind]=0;_retry_attempts[kind]=0;_errors[kind]={}
 	availability_changed.emit()

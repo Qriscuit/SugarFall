@@ -13,9 +13,18 @@ class FakeProvider extends Node:
 	var initialized=false
 	var suspended=false
 	var error={}
+	var consent_retryable=false
+	var consent_loading=false
+	var consent_ready=true
+	var consent_retries=0
 	func initialize(_config): initialized=true;return true
-	func is_ready(kind): return inventory.get(kind,false) and not suspended
-	func status(): return {"native_available":true,"consent_ready":true,"privacy_options_required":true,"errors":error}
+	func is_ready(kind): return inventory.get(kind,false) and consent_ready and not consent_loading and not suspended
+	func status(): return {"native_available":true,"consent_ready":consent_ready,"consent_loading":consent_loading,"consent_retryable":consent_retryable,"privacy_options_required":true,"errors":error}
+	func retry_failed_consent():
+		if not consent_retryable or consent_loading or suspended: return false
+		consent_retryable=false;consent_loading=true;consent_retries+=1
+		availability_changed.emit()
+		return true
 	func show(kind,id,context):
 		shown.append({"kind":kind,"id":id,"context":context})
 		if accepted: inventory[kind]=false
@@ -181,6 +190,25 @@ func game_integration():
 	check(g.bank==200 and g.shift_claimed and g.mode=="home","Collect transfers base earnings and one native bonus to the wallet")
 	f.p.reward_earned.emit(id,{"amount":1});g.collect_reward()
 	check(g.bank==200,"Late reward and repeated Collect cannot pay the same result twice")
+	g.native_ad_service.free();g.native_ad_service=null;g.free()
+	f=game_fixture();g=f.g;f.p.consent_ready=false;f.p.consent_retryable=true
+	var bonus_rect=preload("res://scripts/result_comparison_ui.gd").BONUS_RECT
+	g.navigation_delay=0;g.result_input_delay=0
+	check(g.reward_ad_detail()=="Tap to retry ad privacy.","A completed consent failure offers a truthful retry")
+	g.handle_press(bonus_rect.get_center())
+	check(g.mode=="result" and f.p.consent_retries==1 and not g.native_ad_service.has_pending() and f.p.shown.is_empty() and not g.result_reward_earned(),"Pressing the unavailable reward retries consent without showing an ad or granting a bonus")
+	check(g.reward_ad_detail()=="Checking ad privacy…","A pending privacy retry shows its real status")
+	g.navigation_delay=0;g.result_input_delay=0;g.handle_press(bonus_rect.get_center())
+	check(f.p.consent_retries==1 and g.mode=="result" and f.p.shown.is_empty(),"Repeated reward presses cannot overlap the privacy request")
+	f.p.consent_loading=false;f.p.consent_ready=true;f.p.availability_changed.emit()
+	g.navigation_delay=0;g.result_input_delay=0;g.handle_press(bonus_rect.get_center())
+	check(g.mode=="bonus_confirm" and f.p.shown.is_empty() and not g.result_reward_earned(),"After privacy succeeds, a separate player confirmation is still required")
+	g.native_ad_service.free();g.native_ad_service=null;g.free()
+	f=game_fixture();g=f.g;f.p.inventory.rewarded=false;f.p.error={"rewarded":{"message":"No fill"}}
+	g.navigation_delay=0;g.result_input_delay=0;g.handle_press(bonus_rect.get_center())
+	check(g.mode=="result" and f.p.consent_retries==0 and g.reward_ad_detail()=="No ad available. Try again later.","No-fill stays unavailable without restarting consent")
+	f.p.consent_ready=false;f.p.consent_retryable=true
+	check(not g.begin_native_ad("interstitial") and f.p.consent_retries==0,"An unavailable interstitial never retries consent")
 	g.native_ad_service.free();g.native_ad_service=null;g.free()
 	f=game_fixture();g=f.g;f.p.inventory.rewarded=false
 	check(not g.begin_native_ad("rewarded") and g.mode=="result" and not g.native_ad_message.is_empty() and g.result_payout()==100,"No-fill/loading leaves Collect available with inline error and no invented bonus")

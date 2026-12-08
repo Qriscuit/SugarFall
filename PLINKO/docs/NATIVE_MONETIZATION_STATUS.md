@@ -1,5 +1,9 @@
 # Native monetization status
 
+## Cloudflare purchase verification
+
+Public Android uses the Sugarfall Cloudflare Worker for anonymous sessions and Play purchase verification. The Worker and D1 schema are deployed. The service waits for the dedicated Google Play credential and app permissions before verifying a purchase. The shared Android preview uses its existing ad profile and skips the Worker. [Account setup](monetization/ACCOUNT_SETUP.md) · [Worker contract](../../server/commerce/worker/README.md).
+
 ## Production AdMob configuration - CHG-052, 10 November 2026
 
 The unpublished Sugarfall Android app is present in the owner’s AdMob account. **Result bonus** and **Campaign results** are the configured production rewarded and interstitial units. The public preset embeds the owner’s app ID and matching ad configuration. The shared preview embeds Google demo inventory under its separate Android package. The public build rejects demo IDs and embedded test overrides.

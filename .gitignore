@@ -12,6 +12,9 @@
 !/server/
 /server/*
 !/server/commerce/
+!/server/site-contact/
+/server/site-contact/*
+!/server/site-contact/worker.mjs
 /outputs/*
 !/outputs/launch-tracker-01a18eec/
 /outputs/launch-tracker-01a18eec/*

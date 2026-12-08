@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlsplit
 import zipfile
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -27,7 +28,10 @@ PUBLIC_PACKAGE = 'com.sungati.sugarfall'
 SECRET_PREFIXES = ('GODOT_ANDROID_KEYSTORE_RELEASE_', 'ORG_GRADLE_PROJECT_release_keystore_')
 PRODUCTION_ADS_PATH = 'data/production_ads.json'
 PREVIEW_ADS_PATH = 'data/preview_ads.json'
+MONETIZATION_PATH = 'data/monetization_config.json'
 DEMO_AD_PUBLISHER = '3940256099942544'
+WORKER_ORIGIN = re.compile(r'https://[A-Za-z0-9.-]+(?::443)?/?')
+DNS_LABEL = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?')
 
 
 def require(ok, message):
@@ -82,6 +86,37 @@ def preflight_production_ads(project):
         validate_production_ads((project / PRODUCTION_ADS_PATH).read_bytes())
     except (OSError, ValueError) as error:
         raise RuntimeError(f'Configure {PRODUCTION_ADS_PATH} before building a public release. {error}') from error
+
+
+def valid_https_url(value):
+    if not isinstance(value, str) or not value.startswith('https://') or re.search(r'[\s\\\x00-\x1f\x7f]', value):
+        return False
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname or ''
+        return (parts.username is None and parts.password is None and parts.port in (None, 443)
+                and len(host) <= 253 and all(DNS_LABEL.fullmatch(label) for label in host.split('.')))
+    except ValueError:
+        return False
+
+
+def preflight_live_monetization(project):
+    try:
+        config = json.loads((project / MONETIZATION_PATH).read_bytes())
+    except (OSError, ValueError, RecursionError):
+        raise RuntimeError(f'Enter valid JSON in {MONETIZATION_PATH}.') from None
+    require(isinstance(config, dict), f'{MONETIZATION_PATH} must contain a JSON object.')
+    billing = config.get('billing')
+    billing = billing if isinstance(billing, dict) else {}
+    worker_url = billing.get('worker_url')
+    # Match the HTTPS origin accepted by worker_purchase_verifier.gd.
+    checks = {
+        'privacy_policy_url': valid_https_url(config.get('privacy_policy_url')),
+        'billing.worker_url': valid_https_url(worker_url) and WORKER_ORIGIN.fullmatch(worker_url),
+    }
+    invalid = ', '.join(field for field, valid in checks.items() if not valid)
+    require(not invalid, f'Configure {MONETIZATION_PATH} for production. Missing or invalid: {invalid}.')
+    preflight_production_ads(project)
 
 
 def sha(path):
@@ -413,7 +448,12 @@ def main():
         parser.add_argument('--'+option)
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--require-production-ads', action='store_true', help='Check live AdMob configuration before dependency setup')
+    parser.add_argument('--require-live-monetization', action='store_true',
+                        help='Require local production ad, privacy-policy and Play purchase configuration')
     args = parser.parse_args()
+    if args.require_live_monetization:
+        preflight_live_monetization(PROJECT)
+        print('Local production monetization configuration passed.', flush=True)
     config = configuration(args)
     if args.action == 'setup':
         setup(config, args)

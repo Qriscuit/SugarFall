@@ -1,8 +1,7 @@
 {
   "version": 1,
+  "privacy_policy_url": "https://sungati.com/privacy/",
   "billing": {
-    "verification_url": "",
-    "firebase_web_api_key": "",
-    "firebase_project_id": ""
+    "worker_url": "https://sugarfall-commerce.sungati-entertainment.workers.dev"
   }
 }

@@ -15,7 +15,7 @@ import struct
 import subprocess
 import xml.etree.ElementTree as ET
 import zipfile
-from android_release import PREVIEW_ADS_PATH, PRODUCTION_ADS_PATH, PUBLIC_PACKAGE
+from android_release import MONETIZATION_PATH, PREVIEW_ADS_PATH, PRODUCTION_ADS_PATH, PUBLIC_PACKAGE
 from native_android_audit import ADMOB_APP_METADATA, audit_native_apk, audit_production_ads, import_targets
 
 CERTIFICATE='e31ab7654afed05f9acd5fb6b59846d990198b8005d8fafd01e070c1dbc4dc29'
@@ -267,7 +267,8 @@ def main():
     check('AAB requests 16KiB alignment for delivered native libraries',native_delivery.get('enabled') is True and native_delivery.get('alignment')=='PAGE_ALIGNMENT_16K')
     imports=[];scripts=[];native=[]
     with zipfile.ZipFile(args.apk) as apk,zipfile.ZipFile(args.aab) as aab,zipfile.ZipFile(args.release_template) as official:
-        native_commerce = audit_native_apk(apk, apk_manifest, badging, args.package, expect_demo_ads=False)
+        native_commerce = audit_native_apk(apk, apk_manifest, badging, args.package,
+                                           expect_demo_ads=False, expect_empty_billing=False)
         for item in native_commerce['checks']:
             check('Native commerce: '+item['name'],item['passed'],item.get('actual'))
         for label,archive in [('APK',apk),('AAB',aab)]:
@@ -335,6 +336,11 @@ def main():
                                               ('AAB',aab,asset_map,aab_app_ids)]:
             for item in audit_production_ads(archive,assets,app_ids,frozen.get(PRODUCTION_ADS_PATH)):
                 check(label+' AdMob: '+item['name'],item['passed'],item.get('actual'))
+            monetization_entry=assets.get('assets/'+MONETIZATION_PATH)
+            expected_monetization=frozen.get(MONETIZATION_PATH)
+            check(label+' monetization JSON matches frozen source',
+                  bool(expected_monetization and monetization_entry
+                       and sha(archive.read(monetization_entry))==expected_monetization))
         sparse_name='assets/assets.sparsepck'
         apk_index=sparse_pack_entries(apk.read(sparse_name))
         aab_index=sparse_pack_entries(aab.read(asset_map[sparse_name]))

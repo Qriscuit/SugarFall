@@ -10,7 +10,10 @@ var failures: Array[String] = []
 
 class Fixture extends "res://scripts/main.gd":
 	var labels: Array[String] = []
+	var force_play = false
+	var block_play = false
 	func _ready(): pass
+	func native_purchases_available() -> bool: return not block_play and (force_play or super.native_purchases_available())
 	func button(_rect, label, _primary = false, _subtitle = "", _painter: CanvasItem = null): labels.append(label)
 	func ui_panel(_rect: Rect2, _painter: CanvasItem = null): pass
 	func heading_centered(_value, _y, _size = 40, _color = WHITE, _painter: CanvasItem = null): pass
@@ -61,6 +64,31 @@ func service_gate():
 		check(not normal.simulation_enabled() and normal.request("purchase","baker_toolkit").is_empty(),"Actual public build cannot enable the simulator by using its default constructor")
 		check(not Service.new(true).simulation_enabled(),"Even an explicit true constructor cannot bypass the public build capability")
 
+func purchase_visibility_policy():
+	var player = fixture()
+	add_child(player)
+	var config = {"billing": {"worker_url": "https://commerce.example.invalid"}}
+	player.block_play = true
+	player.setup_native_purchases(config)
+	check(player.purchase_verifier == null and not player.ability_ui.billing.backend_configured(),
+			"Preview and desktop startup cannot install the live Worker provider from shared config")
+	player.block_play = false
+	player.force_play = true
+	player.setup_native_purchases(config)
+	check(player.purchase_verifier != null and player.ability_ui.billing.backend_configured(),
+			"Play Android startup configures the Worker provider from the shared origin")
+	player.block_play = true
+	player.setup_native_purchases(config)
+	check(not player.ability_ui.billing.backend_configured() and not player.purchase_verifier.is_configured(),
+			"Leaving the Play capability invalidates an existing Worker provider")
+	player.free()
+	for area in ["bakery","gelato","crystal"]:
+		var g=fixture(area);g.force_play=true
+		check(not g.purchase_store_visible() and not g.settings_menu_layout().actions.has("purchases") and not g.ability_ui.paid_actions_visible(),area+" unconfigured public store has no player controls")
+		g.ability_ui.billing.configure_backend(func(_purchase): return {})
+		check(g.purchase_store_visible() and g.settings_menu_layout().actions.has("purchases") and g.ability_ui.paid_actions_visible() and g.ability_ui.show_restore_action(),area+" configured store exposes restore even before Play connects")
+		g.free()
+
 func routes_and_payouts():
 	for area in ["bakery","gelato","crystal"]:
 		var g = fixture(area)
@@ -73,6 +101,10 @@ func routes_and_payouts():
 		check(g.mode != "monetization" and not g.settings_menu_layout().actions.has("commerce") and g.monetization.pending.is_empty(),area+" no commerce target remains; its old position cannot enter the simulator")
 		g.draw_support()
 		check(not "Ads & purchases · test" in g.labels,area+" Settings omits fake commerce")
+		check(not g.settings_menu_layout().actions.has("privacy_policy"),area+" Settings omits a missing privacy policy link")
+		g.privacy_policy_url = "https://example.invalid/privacy"
+		g.draw_support()
+		check(g.settings_menu_layout().actions.has("privacy_policy") and "Privacy policy" in g.labels,area+" Settings gives the configured policy its own action")
 		g.labels.clear(); ResultUI._draw_bonus(g)
 		check(g.labels.is_empty(),area+" Result does not draw a fake reward offer")
 		g.start_shift(); g.shift_coins = 31.25; g.remaining = 0
@@ -139,12 +171,12 @@ func signature_purchase_policy():
 		g.upgrade_map.reset_view_state();g.upgrade_map.twin_selected=true
 		var map=g.upgrade_map
 		check(map.twin_control_visible() and map.special_cost()>0,area+" public map retains its earned signature upgrade")
-		check(map.card_rect().encloses(map.buy_rect()) and map.card_rect().encloses(map.paid_rect()) and map.paid_rect().position.y>map.buy_rect().end.y,area+" public card retains separate stacked coin and store targets")
+		check(map.card_rect().encloses(map.buy_rect()) and map.card_rect().encloses(map.paid_rect()) and map.paid_rect().position.y>map.buy_rect().end.y,area+" card geometry retains separate coin and optional store positions")
 		check(g.home_menu.target_at(Vector2(360,902))!="ability",area+" public Home has no area-purchase detour")
 		var before=g.AreaCampaign.capture_local(g)
 		map.press(map.paid_rect().get_center())
 		check(g.mode=="shop" and not g.ability_ui.owned() and g.ability_access.pending.is_empty() and not g.ability_ui.card_confirming() and g.AreaCampaign.capture_local(g)==before,area+" unavailable public billing never starts a fake confirmation or grants access")
-		check(g.ability_ui.message=="Store unavailable",area+" public card reports its unconfigured provider honestly")
+		check(g.ability_ui.message.is_empty() and map._action_at(map.paid_rect().get_center()).is_empty(),area+" unconfigured card has no paid action or unavailable-store message")
 		g.navigation_delay=0;map.press(map.buy_rect().get_center())
 		check(not g.ability_ui.owned() and g.bank==5000,area+" public coin purchase retains tray and Power requirements")
 		g.highest_unlocked=8;g.levels[1]=6 if area=="gelato" else 4
@@ -206,6 +238,7 @@ func _ready():
 	var debug_public_expected = "--expect-public-debug" in args
 	var legacy_player_expected = "--expect-legacy-player" in args
 	var editor_expected = not (release_expected or debug_public_expected or legacy_player_expected)
+	var qa_tools_expected = editor_expected and "--expect-editor-qa" in args
 	var profile_correct = (
 		OS.is_debug_build() == (not release_expected)
 		and OS.has_feature("sugarfall_public") == (release_expected or debug_public_expected)
@@ -213,8 +246,8 @@ func _ready():
 		and OS.has_feature("developer") == legacy_player_expected
 	)
 	check(profile_correct,"Harness runs with its declared native build profile")
-	check(Service.preview_tools_allowed() == editor_expected,"Developer capability is available only in the editor")
-	if editor_expected:
+	check(Service.preview_tools_allowed() == qa_tools_expected,"Developer capability requires the editor and explicit QA opt-in")
+	if qa_tools_expected:
 		var game = fixture()
 		game.mode = "support"
 		check(game.settings_menu_layout().actions.has("developer") and game.open_developer_areas(),"The editor retains working Developer settings")
@@ -224,6 +257,7 @@ func _ready():
 		var native_adapter_script=load("res://scripts/admob_native_adapter.gd")
 		check(native_adapter_script!=null and native_adapter_script.can_instantiate(),"Real native adapter and SDK wrapper APIs parse without sample resources")
 	service_gate()
+	purchase_visibility_policy()
 	routes_and_payouts()
 	saved_preview_migration()
 	signature_purchase_policy()

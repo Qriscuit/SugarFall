@@ -1,5 +1,6 @@
 param(
     [switch]$Preflight,
+    [switch]$ProductionReadiness,
     [switch]$UnsignedOnly,
     [string]$OutputDirectory,
     [string]$CacheDirectory = (Join-Path $PSScriptRoot '../../tools/android-release-cache'),
@@ -11,21 +12,23 @@ $pythonExe = Resolve-ReleasePython $Python
 $cache = [IO.Path]::GetFullPath($CacheDirectory)
 $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Clear-ReleaseSigningEnvironment
+$monetizationArgs = @()
+if ($ProductionReadiness) { $monetizationArgs += '--require-live-monetization' }
 if ($Preflight) {
-    & $pythonExe (Join-Path $PSScriptRoot 'android_release.py') preflight --cache $cache
+    & $pythonExe (Join-Path $PSScriptRoot 'android_release.py') preflight --cache $cache @monetizationArgs
     if ($LASTEXITCODE -ne 0) { throw 'Release preflight failed.' }
     return
 }
 if (-not (Test-Path -LiteralPath (Join-Path $cache 'setup.json'))) {
     Write-Host 'Preparing the persistent release dependency cache...'
-    & $pythonExe (Join-Path $PSScriptRoot 'android_release.py') setup --cache $cache --require-production-ads
+    & $pythonExe (Join-Path $PSScriptRoot 'android_release.py') setup --cache $cache --require-production-ads @monetizationArgs
     if ($LASTEXITCODE -ne 0) { throw 'Release dependency setup failed; no signing credential was read.' }
 }
 if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $project ('builds/android-release/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-& $pythonExe (Join-Path $PSScriptRoot 'android_release.py') export --cache $cache --output $output
+& $pythonExe (Join-Path $PSScriptRoot 'android_release.py') export --cache $cache --output $output @monetizationArgs
 if ($LASTEXITCODE -ne 0) { throw 'Unsigned export failed; signing was not attempted.' }
 $plan = Get-Content -LiteralPath (Join-Path $output 'build-plan.json') -Raw | ConvertFrom-Json
 if ($UnsignedOnly) { Write-Host "Unsigned artifacts: $output"; return }

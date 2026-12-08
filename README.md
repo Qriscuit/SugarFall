@@ -37,10 +37,11 @@ A portrait arcade game built in Godot, with three themed areas: Bakery, Gelato G
 
 Open **`PLINKO/project.godot` in Godot 4.6.3**. The entry scene is `startup.tscn`; it loads the game behind the studio heartbeat and cream reveal. The [Windows v0.7.13 preview](PLINKO/docs/WINDOWS_SUGARFALL_v0.7.13.md) uses left-click hold to steer; its live mouse acceptance remains open. Android phone acceptance remains part of the release checklist.
 
-The current Android test download is [v0.7.21-preview, code 48](PLINKO/docs/ANDROID_SUGARFALL_v0.7.21.md). The current signed Play candidate is [v0.8.0-rc8, code 49](PLINKO/docs/ANDROID_SUGARFALL_v0.8.0-rc8.md). The [build links](PLINKO/BUILD_LINKS.txt) identify the APK and AAB files. Physical-phone acceptance and live ad and purchase verification remain open.
+The latest delivered Android preview is [v0.7.21-preview, code 48](PLINKO/docs/ANDROID_SUGARFALL_v0.7.21.md). The signed Play candidate `0.8.0-rc18`, code 59, uses the production purchase Worker and is available to invited Internal testers. Its Production release is saved and awaiting submission for review. [Build links](PLINKO/BUILD_LINKS.txt) · [Launch objective](PLINKO/docs/LAUNCH_OBJECTIVE.md) · [Release checklist](PLINKO/docs/RELEASE_READINESS_CHECKLIST.md).
 
 ## Production records
 
+- [Release readiness checklist](PLINKO/docs/RELEASE_READINESS_CHECKLIST.md) · [Business requirements](PLINKO/docs/RELEASE_BRD.md) · [Software requirements](PLINKO/docs/RELEASE_SRS.md).
 - [Google Play release queue](PLINKO/docs/GOOGLE_PLAY_READINESS.md): the dated requirements audit, 4 November signing/upload handoff and remaining work.
 - [Area template](AREA_CHECKLIST.md): use this before building another area.
 - [Area status](AREA_STATUS.md): built, integrated and verified are separate states.

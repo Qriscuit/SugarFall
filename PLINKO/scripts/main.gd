@@ -7,6 +7,8 @@ const GelatoUpgradeGraph = preload("res://scripts/gelato_upgrade_graph.gd")
 const CrystalUpgradeGraph = preload("res://scripts/crystal_upgrade_graph.gd")
 const MonetizationService = preload("res://scripts/monetization_service.gd")
 const AdMobConfig = preload("res://scripts/admob_config.gd")
+const AdPrivacySettings = preload("res://scripts/ad_privacy_settings.gd")
+const AdPrivacyForm = preload("res://scripts/ad_privacy_form.gd")
 const CoinDisplay = preload("res://scripts/coin_display.gd")
 const CombatBalance = preload("res://scripts/combat_balance.gd")
 const FlowRules = preload("res://scripts/flow_rules.gd")
@@ -167,6 +169,11 @@ var profile_initialization_complete = true
 var purchase_verifier: Node
 var _deferred_paid_run: Dictionary = {}
 var _loaded_native_ads_state: Dictionary = {}
+var _ad_privacy = AdPrivacySettings.new()
+var _ad_privacy_form: AdPrivacyForm
+var _ad_privacy_return_mode = "support"
+var _ad_privacy_prompt_pending = false
+var _ad_treatment = "blocked"
 var _purchase_restore_retry_scheduled = false
 var purchase_restore_message = ""
 var screenshot_timer = -1.0
@@ -208,6 +215,7 @@ var bank_coin_feedback = preload("res://scripts/coin_feedback.gd").new()
 var result_history = preload("res://scripts/run_history.gd").new()
 var monetization = MonetizationService.new()
 var monetization_ui
+var privacy_policy_url: String = ""
 var reward_earned = false
 var native_ad_service: Node
 var native_ad_message = ""
@@ -258,13 +266,15 @@ func _ready():
 	var developer_args = OS.get_cmdline_user_args() if developer_tools_available() else PackedStringArray()
 	testing = "--self-test" in developer_args
 	var native_config = load_monetization_config()
+	var policy_url: Variant = native_config.get("privacy_policy_url", "")
+	if policy_url is String and policy_url.begins_with("https://") and policy_url.length() > 8:
+		privacy_policy_url = policy_url
 	if not testing:
 		setup_native_purchases(native_config)
 		load_game()
 	profile_initialization_complete = true
-	if not testing:
-		var ad_config = AdMobConfig.read(OS.has_feature(AdMobConfig.PUBLIC_FEATURE))
-		setup_native_ads(ad_config, _loaded_native_ads_state)
+	if not testing and not startup_blocked:
+		start_native_ads()
 	for kind in ["normal","prism","clock","armored"]:
 		for suffix in ["","_flash"]: peg_textures[kind+suffix]=load("res://data/art/"+kind+suffix+".svg")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -287,19 +297,34 @@ func load_monetization_config() -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 func setup_native_purchases(config: Dictionary):
-	var verifier_path = "res://scripts/firebase_purchase_verifier.gd"
-	if purchase_verifier==null and ResourceLoader.exists(verifier_path):
+	var verifier_path = "res://scripts/worker_purchase_verifier.gd"
+	var public_play = native_purchases_available()
+	if public_play and purchase_verifier==null and ResourceLoader.exists(verifier_path):
 		purchase_verifier=load(verifier_path).new()
 		add_child(purchase_verifier)
 	if purchase_verifier!=null:
-		var billing_config = config.get("billing",{})
+		var billing_config = config.get("billing",{}) if public_play else {}
 		purchase_verifier.configure(billing_config if billing_config is Dictionary else {})
-		if purchase_verifier.is_configured(): ability_ui.billing.configure_backend(purchase_verifier.verify_purchase)
-		else: ability_ui.billing.configure_backend(Callable())
+	ability_ui.billing.configure_backend(purchase_verifier.verify_purchase
+			if purchase_verifier!=null and purchase_verifier.is_configured() else Callable())
 	if not ability_ui.billing.restore_finished.is_connected(_on_purchase_restore_finished):
 		ability_ui.billing.restore_finished.connect(_on_purchase_restore_finished)
 	monetization_ui.bind_billing()
-	ability_ui.setup_store()
+	ability_ui.bind_store()
+	if not startup_blocked or not public_play:
+		start_native_purchases()
+
+func start_native_purchases() -> void:
+	ability_ui.billing.start(self)
+
+func finish_startup() -> void:
+	if not startup_blocked: return
+	startup_blocked = false
+	if testing: return
+	# Reparenting shuts down the ad provider and cancels pending HTTP requests.
+	start_native_ads()
+	if native_purchases_available():
+		start_native_purchases()
 
 func has_deferred_paid_run() -> bool:
 	return not _deferred_paid_run.is_empty()
@@ -489,6 +514,7 @@ func _go_back_impl():
 		developer_area_ui.cancel_gestures()
 		mode="support"
 	elif mode=="reset_confirm": cancel_progress_reset()
+	elif mode=="ad_eligibility": _close_ad_privacy_form()
 	elif mode in ["test_ad","test_purchase"]: finish_test_request("cancelled")
 	elif mode=="monetization_tools": mode="monetization"
 	elif mode in ["monetization","purchases"]: mode="support"
@@ -515,11 +541,14 @@ func _notification(what):
 	if game_audio != null:
 		game_audio.set_suspended(audio_application_paused or audio_focus_lost)
 		if what==NOTIFICATION_WM_CLOSE_REQUEST: game_audio.stop_all()
+	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN] and _ad_treatment!="blocked" and not _ad_policy_still_applies():
+		_disable_public_ads()
 	if native_ad_service!=null: native_ad_service.set_suspended(audio_application_paused or audio_focus_lost)
 	# A nested focus/close event while startup restores a profile must never
 	# persist the temporary default campaign over that profile.
 	if not profile_initialization_complete: return
-	if what==NOTIFICATION_APPLICATION_RESUMED and not testing: ability_access.restore()
+	if what==NOTIFICATION_APPLICATION_RESUMED and not testing and not startup_blocked:
+		ability_access.restore()
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		if startup_blocked: return
 		if page_transition.is_blocking() or pause_transition.is_blocking(): return
@@ -591,6 +620,9 @@ func _process(delta):
 	var coin_feedback_changed = false if presentation_frozen else update_coin_feedback(delta)
 	var guide_was_blocking = first_run_guide.blocks_simulation()
 	var guide_changed = false if presentation_frozen else first_run_guide.update(delta)
+	if _ad_privacy_prompt_pending and mode=="home" and not first_run_guide.active and not page_frozen:
+		_ad_privacy_prompt_pending=false
+		_open_ad_privacy_form()
 	var was_entering = run_transition.active
 	var entrance_changed = false if page_frozen else run_transition.update(delta)
 	var map_changed = false if page_frozen else upgrade_map.update(delta)
@@ -1083,7 +1115,7 @@ func collect_reward(_legacy_bonus = false):
 	home_menu.reset()
 	result_input_delay=.4
 	return_mode = "home"
-	note = "Collected %d credits%s" % [CoinDisplay.gain(previous_bank,bank-previous_bank), " · test bonus" if reward_earned and test_commerce_available() else ""]
+	note = "Collected %d credits" % CoinDisplay.gain(previous_bank,bank-previous_bank)
 	if new_voucher: note="Free treat unlock earned"
 	note_time = 4
 	first_run_guide.on_collected()
@@ -1108,6 +1140,66 @@ func displayed_reward_bonus() -> int:
 	if not reward_ad_available() or trial_active or result_reward_earned(): return 0
 	return CoinDisplay.gain(round_credits(bank+collection_payout()),round_credits(shift_coins*.5))
 
+func start_native_ads() -> void:
+	var production = OS.has_feature(AdMobConfig.PUBLIC_FEATURE)
+	var ad_config = AdMobConfig.read(production)
+	if ad_eligibility_enabled():
+		_ad_privacy.load_settings()
+		_ad_privacy_prompt_pending = not _ad_privacy.saved
+		_ad_treatment = _ad_privacy.treatment()
+		if _ad_treatment=="blocked": return
+		var teen = _ad_treatment=="teen_restricted"
+		ad_config["age_restricted_treatment"] = "teen" if teen else "unspecified"
+		ad_config["allow_interstitial"] = not teen
+		ad_config["request_allowed"] = _ad_policy_still_applies
+	setup_native_ads(ad_config, _loaded_native_ads_state)
+
+func ad_eligibility_enabled() -> bool:
+	return OS.has_feature("android") and OS.has_feature(AdMobConfig.PUBLIC_FEATURE)
+
+func _ad_policy_still_applies() -> bool:
+	return _ad_treatment!="blocked" and _ad_privacy.treatment()==_ad_treatment
+
+func automatic_ad_purchase_offered() -> bool:
+	return not ad_eligibility_enabled() or _ad_treatment=="adult"
+
+func _open_ad_privacy_form() -> void:
+	if _ad_privacy_form!=null: return
+	_ad_privacy_return_mode=mode
+	mode="ad_eligibility"
+	_ad_privacy_form=AdPrivacyForm.new()
+	_ad_privacy_form.choice_submitted.connect(_save_ad_privacy_choice)
+	_ad_privacy_form.dismissed.connect(_close_ad_privacy_form)
+	add_child(_ad_privacy_form)
+	_ad_privacy_form.build(font,_ad_privacy.market)
+	queue_redraw()
+
+func _close_ad_privacy_form() -> void:
+	if _ad_privacy_form==null: return
+	_ad_privacy_form.hide()
+	_ad_privacy_form.queue_free()
+	_ad_privacy_form=null
+	mode=_ad_privacy_return_mode
+	navigation_delay=.25
+	queue_redraw()
+
+func _save_ad_privacy_choice(market: String, attestation: Dictionary) -> void:
+	var ad_service_was_started = native_ad_service!=null
+	_disable_public_ads()
+	if not _ad_privacy.save_choice(market,attestation):
+		_ad_privacy_form.show_error("Privacy settings could not be saved. Try again.")
+		return
+	if not ad_service_was_started:
+		start_native_ads()
+		_close_ad_privacy_form()
+		return
+	# The next process applies the full new policy before any SDK request.
+	_ad_privacy_form.show_saved()
+
+func _disable_public_ads() -> void:
+	_ad_treatment="blocked"
+	if native_ad_service!=null: native_ad_service.disable()
+
 func setup_native_ads(config: Dictionary, restored_state: Dictionary = {}, provider: Node = null):
 	if native_ad_service!=null: return
 	native_ad_service=preload("res://scripts/native_ad_service.gd").new(
@@ -1121,10 +1213,11 @@ func setup_native_ads(config: Dictionary, restored_state: Dictionary = {}, provi
 	native_ad_service.set_suspended(audio_application_paused or audio_focus_lost)
 
 func automatic_ads_allowed() -> bool:
+	if not automatic_ad_purchase_offered(): return false
 	var billing = ability_ui.billing
-	# A configured store may still be restoring an owner's purchase. Resume
-	# automatic breaks only after Play has verified absence or revocation.
-	return not billing.backend_configured() or billing.has_authoritative_absence(billing.REMOVE_ADS_PRODUCT)
+	# Play owners keep their ad removal even when the verifier is unavailable.
+	if not billing.backend_configured(): return not native_purchases_available()
+	return billing.has_authoritative_absence(billing.REMOVE_ADS_PRODUCT)
 
 func native_ads_available() -> bool:
 	return native_ad_service!=null and native_ad_service.enabled()
@@ -1137,8 +1230,7 @@ func result_reward_earned() -> bool:
 
 func reward_ad_label() -> String:
 	if result_reward_earned(): return "Bonus added"
-	if native_ads_available(): return "Watch ad +%d" % displayed_reward_bonus()
-	return "Test bonus +%d" % displayed_reward_bonus()
+	return "Watch ad +%d" % displayed_reward_bonus()
 
 func reward_ad_detail() -> String:
 	if not native_ads_available() or result_reward_earned(): return ""
@@ -1548,6 +1640,10 @@ func test_commerce_available() -> bool:
 
 func native_purchases_available() -> bool:
 	return OS.has_feature("android") and OS.has_feature(AdMobConfig.PUBLIC_FEATURE)
+
+func purchase_store_visible() -> bool:
+	# Configuration, not the current network connection, controls discoverability.
+	return native_purchases_available() and ability_ui.billing.backend_configured()
 
 func developer_money_enabled() -> bool:
 	return developer_tools_available() and not trial_active and developer_free_purchases.get(area_id,false)==true
@@ -2083,6 +2179,9 @@ func _load_game_impl():
 
 func _input(event):
 	if startup_blocked: return
+	if mode=="ad_eligibility":
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE: go_back()
+		return
 	if mode=="native_ad": return
 	if page_transition.is_blocking() or pause_transition.is_blocking(): return
 	if mode=="ability_offer" and ability_ui.handle_input(event): return
@@ -2183,7 +2282,11 @@ func _handle_press_impl(p):
 			if result_input_delay>0: return
 			if inside(p,preload("res://scripts/result_comparison_ui.gd").COLLECT_RECT): collect_reward(false)
 			elif inside(p,preload("res://scripts/result_comparison_ui.gd").BONUS_RECT) and reward_ad_available() and not trial_active and not result_reward_earned():
-				mode="bonus_confirm"
+				if native_ads_available() and not native_ad_service.is_ready("rewarded"):
+					native_ad_message=""
+					if not first_run_guide.active: native_ad_service.retry_failed_consent()
+					queue_redraw()
+				else: mode="bonus_confirm"
 				result_input_delay=.25
 		"bonus_confirm":
 			if result_input_delay>0: return
@@ -2224,6 +2327,9 @@ func _handle_press_impl(p):
 			elif inside(p,actions.reset): request_progress_reset()
 			elif actions.has("ad_privacy") and inside(p,actions.ad_privacy):
 				if native_ad_service!=null: native_ad_service.show_privacy_options()
+			elif actions.has("ad_eligibility") and inside(p,actions.ad_eligibility): _open_ad_privacy_form()
+			elif actions.has("privacy_policy") and inside(p,actions.privacy_policy):
+				OS.shell_open(privacy_policy_url)
 			elif actions.has("developer") and inside(p,actions.developer): open_developer_areas()
 			elif actions.has("performance") and inside(p,actions.performance):
 				diagnostics_on=not diagnostics_on
@@ -2602,7 +2708,7 @@ func draw_result():
 func draw_bonus_confirm():
 	draw_rect(get_global_transform_with_canvas().affine_inverse()*get_viewport_rect(),Color(area_surface("overlay"),.50))
 	ui_panel(Rect2(36,370,648,510))
-	heading_centered("Reward bonus" if native_ads_available() else "Test reward",450,40,GOLD)
+	heading_centered("Reward bonus",450,40,GOLD)
 	var bonus = displayed_reward_bonus()
 	centered("Add %d extra credits once?" % bonus if bonus>0 else "Add a reward bonus once?",518,27,WHITE)
 	centered("Finish the ad to earn the bonus." if native_ads_available() else "Complete a simulated ad to earn the bonus.",560,23,MUTED)
@@ -2619,7 +2725,7 @@ func draw_guide():
 		["cookie_clock","Extra time","Clock cookies and pickups add time.",""],
 		["pomegranate","Mix in specials","Equipped specials drop by chance.","Free unlocks on trays 2, 5 and 8."]]
 	if area_id=="bakery":
-		sections[4]=["donut","Jam Burst","Every %s normal doughnut splashes nearby pegs." % ("fourth" if bakery_ability.cadence()==4 else "fifth"),"Earn from tray 8, or unlock early."]
+		sections[4]=["donut","Jam Burst","Every %s normal doughnut splashes nearby pegs." % ("fourth" if bakery_ability.cadence()==4 else "fifth"),"Earn from tray 8, or unlock early." if ability_ui.paid_actions_visible() else "Earn from tray 8."]
 	if area_id=="gelato":
 		sections[0]=["donut","Aim the curved drop","Drag to aim along the dotted curve.","Each launcher shows its own falling path."]
 		sections[1]=["cookie_normal","Hit wafers for coins","Every hit can add coins to your total.","Clear the tray before time runs out."]
@@ -2629,7 +2735,7 @@ func draw_guide():
 		sections[0]=["donut","Line up the shot","Drag to turn the spout.","Candy flies straight and ricochets."]
 		sections[1]=["cookie_normal","Hit crystals for coins","Every hit can add coins to your total.","Clear the tray before time runs out."]
 		sections[3]=["multiply_pickup","Catch the Prism","Tap within four seconds to double","the balls already on the board."]
-		sections[4]=["multiply_pickup","Second Prism","Unlock another chance each run.","Earn from tray 8, or unlock early."]
+		sections[4]=["multiply_pickup","Second Prism","Unlock another chance each run.","Earn from tray 8, or unlock early." if ability_ui.paid_actions_visible() else "Earn from tray 8."]
 	for i in range(5):
 		var y=222+i*160
 		ui_panel(Rect2(48,y,624,145))
@@ -2642,10 +2748,12 @@ func draw_guide():
 
 func settings_menu_layout() -> Dictionary:
 	var order: Array[String] = ["sound","motion"]
-	if native_ad_service!=null and native_ad_service.status().get("privacy_options_required",false): order.append("ad_privacy")
+	if ad_eligibility_enabled(): order.append("ad_eligibility")
+	if native_ads_available() and native_ad_service.status().get("privacy_options_required",false): order.append("ad_privacy")
+	if not privacy_policy_url.is_empty(): order.append("privacy_policy")
 	if developer_tools_available(): order.append_array(["developer","performance"])
 	if test_commerce_available(): order.append("commerce")
-	if native_purchases_available(): order.append("purchases")
+	if purchase_store_visible(): order.append("purchases")
 	order.append_array(["reset","back"])
 	var actions = {}
 	var y = 112.0
@@ -2662,7 +2770,9 @@ func draw_support():
 	var layout = settings_menu_layout()
 	var labels = {"sound":"Sound  ·  "+("On" if sound_on else "Off"),
 		"motion":"Reduced motion  ·  "+("On" if reduced_motion else "Off"),
+		"ad_eligibility":"Age and country",
 		"ad_privacy":"Ad privacy choices",
+		"privacy_policy":"Privacy policy",
 		"developer":"Developer settings","performance":"Performance display  ·  "+("On" if diagnostics_on else "Off"),
 		"commerce":"Ads & purchases · test","purchases":"Purchases","reset":"Reset progress","back":"Back"}
 	if not ui_art.menu_frame(self,layout.panel): ui_panel(layout.panel)

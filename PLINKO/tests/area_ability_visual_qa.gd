@@ -4,10 +4,12 @@ const SIZES=[Vector2i(450,800),Vector2i(450,1000)]
 const Access=preload("res://scripts/area_ability_access.gd")
 
 class AbilityPreview extends AuditPreview:
+	var force_play=false
 	var drawn_buttons: Array[Dictionary]=[]
 	var drawn_labels: Array[Dictionary]=[]
 	var inside_button=Rect2()
 	var inside_label=Rect2()
+	func native_purchases_available() -> bool: return force_play or super.native_purchases_available()
 	func record_text(value: String,pos: Vector2,size: int,face: Font):
 		if inside_label.has_area() and not value.is_empty():
 			var ink=Rect2(pos-Vector2(0,face.get_ascent(size)),Vector2(face.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,face.get_height(size)))
@@ -29,6 +31,7 @@ class AbilityPreview extends AuditPreview:
 
 class LocalizedStore extends RefCounted:
 	var pending=false
+	func backend_configured() -> bool: return true
 	func has_entitlement(_product): return false
 	func offer(_product): return {"available":true,"pending":pending,"price_label":"R$ 14,99","error":""}
 	func purchase(_product): return {}
@@ -81,7 +84,10 @@ func capture(game,output: String,name: String,resolution: Vector2i):
 		else:
 			var offer=game.ability_access.offer(game.area_id,false)
 			check("Buy "+game.credits_text(game.ability_ui.cost()) in labels,name+" coin price is always shown directly")
-			check(("Restore" if game.ability_ui.can_restore() else ("Pending" if offer.pending else "Buy "+offer.price_label)) in labels,name+" paid or restore action is directly below coins")
+			if game.ability_ui.paid_actions_visible():
+				check(("Restore" if game.ability_ui.show_restore_action() else ("Pending" if offer.pending else "Buy "+offer.price_label)) in labels,name+" paid or restore action is directly below coins")
+			else:
+				check(not labels.any(func(value): return value=="Restore" or value=="Pending" or value=="Buy "+offer.price_label),name+" has no unavailable paid action")
 		for line in m._twin_effect_lines(): check(line in labels,name+" retains effect disclosure: "+line)
 	observations[-1]["labels"]=labels
 
@@ -106,6 +112,9 @@ func run():
 			stage(game,area)
 			await capture(game,output,area+"-ability-home",resolution)
 			show_card(game)
+			game.ability_access=Access.new(false)
+			await capture(game,output,area+"-ability-store-hidden",resolution)
+			game.ability_access=Access.new(true)
 			await capture(game,output,area+"-ability-locked",resolution)
 			game.ability_ui.buy_from_card()
 			check(game.mode=="shop" and game.ability_ui.card_confirming(),area+" real paid action enters inline test confirmation")
@@ -120,10 +129,12 @@ func run():
 			show_card(game)
 			await capture(game,output,area+"-ability-owned",resolution)
 		stage(game,"gelato");show_card(game)
-		var store=LocalizedStore.new();game.ability_access=Access.new(false);game.ability_access.bind_provider(store)
+		var old_billing=game.ability_ui.billing
+		var store=LocalizedStore.new();game.force_play=true;game.ability_ui.billing=store;game.ability_access=Access.new(false);game.ability_access.bind_provider(store)
 		await capture(game,output,"gelato-ability-localized",resolution)
 		store.pending=true
 		await capture(game,output,"gelato-ability-pending",resolution)
+		game.ability_ui.billing=old_billing;game.force_play=false
 		stage(game,"bakery");show_card(game)
 		game.ability_ui.buy_from_card();game.ability_ui.press_action("confirm")
 		game.ability_access.clear_preview_benefits();game.bakery_jam_burst=false

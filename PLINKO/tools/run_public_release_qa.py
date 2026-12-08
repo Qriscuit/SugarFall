@@ -91,23 +91,25 @@ application/product_name="Sugarfall Public Capability QA"
     user=Path(re.search(r'PUBLIC_QA_USER_DIR=(.+)',text)[1].strip()).resolve()
     assert user==(Path(env['APPDATA'])/namespace).resolve(),'Actual profile path is not disposable.'
     run('import',engine,base+['--editor','--import','--quit'],r'Godot Engine')
-    preview=run('preview-policy',engine,base,r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=true public=false')
+    editor_expected=r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=true public=false'
+    editor_player=run('editor-player-policy',engine,base,editor_expected)
+    editor_qa=run('editor-qa-policy',engine,base+['--','--sugarfall-qa','--expect-editor-qa'],editor_expected)
     debug_binary=out/'Sugarfall-Public-QA-debug.exe'
     run('export-debug',engine,base+['--export-debug','Public QA Windows',debug_binary],r'Godot Engine')
-    debug_public=run('debug-public-policy',debug_binary,['--headless','--audio-driver','Dummy','--','--expect-public-debug'],r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=true public=true')
+    debug_public=run('debug-public-policy',debug_binary,['--headless','--audio-driver','Dummy','--','--expect-public-debug','--sugarfall-qa'],r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=true public=true')
     binary=out/'Sugarfall-Public-QA.exe'
     run('export-nondebug',engine,base+['--export-release','Public QA Windows',binary],r'Godot Engine')
-    release=run('release-policy',binary,['--headless','--audio-driver','Dummy','--','--expect-release'],r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=false public=true')
+    release=run('release-policy',binary,['--headless','--audio-driver','Dummy','--','--expect-release','--sugarfall-qa'],r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=false public=true')
     legacy_binary=out/'Sugarfall-Legacy-Developer-QA.exe'
     run('export-legacy-debug',engine,base+['--export-debug','Legacy Developer QA Windows',legacy_binary],r'Godot Engine')
-    legacy_args=['--headless','--audio-driver','Dummy','--','--expect-legacy-player']
+    legacy_args=['--headless','--audio-driver','Dummy','--','--expect-legacy-player','--sugarfall-qa']
     legacy_expected=r'PUBLIC_RELEASE_QA_RESULT passed=\d+ failed=0 debug=true public=false'
     legacy_self_test=run('legacy-player-self-test',legacy_binary,legacy_args+['--self-test'],legacy_expected)
     legacy_capture=run('legacy-player-capture',legacy_binary,legacy_args+['--capture'],legacy_expected)
     parity=all(hashlib.sha256((source/path).read_bytes()).hexdigest()==digest==hashlib.sha256((project/path).read_bytes()).hexdigest() for path,digest in hashes.items())
     assert parity,'Source changed during public QA.'
     policy_runs=[
-        ('preview',preview),('debug_public',debug_public),('nondebug_public',release),
+        ('editor_player',editor_player),('editor_qa',editor_qa),('debug_public',debug_public),('nondebug_public',release),
         ('legacy_player_self_test',legacy_self_test),('legacy_player_capture',legacy_capture),
     ]
     counts={name:int(re.search(r'QA_RESULT passed=(\d+)',text)[1]) for name,text in policy_runs}

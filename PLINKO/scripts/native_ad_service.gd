@@ -46,6 +46,10 @@ func initialize(config: Dictionary = {}) -> bool:
 func enabled() -> bool:
 	return _enabled
 
+func disable() -> void:
+	_enabled=false
+	if provider!=null: provider.shutdown()
+
 func has_pending() -> bool:
 	return not pending.is_empty()
 
@@ -117,9 +121,16 @@ func request(kind: String, area_id: String, run_id: String, profile: String) -> 
 func unavailable_message(kind: String = "rewarded") -> String:
 	if not _enabled: return "Ads are unavailable on this device."
 	var state=provider.status()
-	if not state.get("consent_error","").is_empty(): return "Ad privacy setup is unavailable. Try again later."
+	if state.get("consent_loading",false): return "Checking ad privacy…"
+	if state.get("consent_retryable",false) and kind=="rewarded": return "Tap to retry ad privacy."
+	if not state.get("consent_error","").is_empty() or not state.get("consent_ready",false): return "Ad unavailable. Try again later."
 	if not state.get("errors",{}).get(kind,{}).is_empty(): return "No ad available. Try again later."
 	return "Ad loading. Try again shortly."
+
+func retry_failed_consent() -> bool:
+	if not _enabled or _suspended or not pending.is_empty() or provider==null or not provider.has_method("retry_failed_consent"): return false
+	message=""
+	return provider.retry_failed_consent()
 
 func show_privacy_options() -> bool:
 	return _enabled and provider.show_privacy_options()

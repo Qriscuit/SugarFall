@@ -1,0 +1,2 @@
+-keep class com.sungati.sugarfall.admob.SugarfallAdMobPolicy { *; }
+-keepattributes RuntimeVisibleAnnotations

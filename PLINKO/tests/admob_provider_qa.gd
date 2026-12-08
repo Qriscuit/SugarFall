@@ -28,10 +28,16 @@ class FakeNative extends RefCounted:
 	var released: Array=[]
 	var discarded: Array=[]
 	var show_ok=true
+	var native_config: Dictionary = {}
+	var on_load := Callable()
 	func available(): return enabled
 	func begin_consent(_config): consent_calls+=1
-	func initialize_sdk(_config): init_calls+=1
-	func load_ad(kind,unit,token): loads[kind]={"unit":unit,"token":token}
+	func initialize_sdk(config):
+		init_calls+=1
+		native_config=config.duplicate(true)
+	func load_ad(kind,unit,token):
+		loads[kind]={"unit":unit,"token":token}
+		if on_load.is_valid(): on_load.call()
 	func show_ad(kind,id,context): shown.append([kind,id,context]);return show_ok
 	func release(id): released.append(id)
 	func discard(kind): discarded.append(kind)
@@ -68,7 +74,8 @@ func consent_and_readiness():
 	check(f.n.consent_calls==1 and f.n.init_calls==0 and not f.p.is_ready("rewarded"),"Ads neither initialize nor load before native consent permits requests")
 	f.n.consent_result.emit(false,false,"Consent unavailable")
 	check(not f.p.status().consent_ready and f.p.status().consent_error=="Consent unavailable" and f.n.loads.is_empty(),"Consent failure exposes its actual state without loading ads")
-	check(f.p.refresh_consent() and f.n.consent_calls==2,"A deliberate consent retry uses the native service again")
+	check(f.p.status().consent_retryable and f.p.retry_failed_consent() and f.n.consent_calls==2,"A completed startup consent failure permits an explicit retry")
+	check(not f.p.retry_failed_consent() and f.n.consent_calls==2 and f.n.init_calls==0,"Repeated input while retry is pending cannot start another native request")
 	f.n.consent_result.emit(true,true,"")
 	check(f.n.init_calls==1 and f.p.status().consent_ready and not f.p.is_initialized(),"Consent readiness remains separate from SDK initialization")
 	f.n.initialization_result.emit("")
@@ -80,6 +87,15 @@ func consent_and_readiness():
 	check(f.p.show_privacy_options() and f.n.privacy_calls==1 and not f.p.is_ready("rewarded"),"Native privacy options block competing fullscreen ads")
 	f.n.consent_result.emit(false,true,"")
 	check(not f.p.status().consent_ready and not f.p.is_ready("rewarded") and "rewarded" in f.n.discarded,"Updated consent invalidates loaded inventory")
+	check(not f.p.status().consent_retryable and not f.p.retry_failed_consent(),"A privacy-options denial is not a failed startup request")
+	f.p.free()
+	f=fixture();f.n.consent_result.emit(false,false,"")
+	check(not f.p.status().consent_retryable and not f.p.retry_failed_consent() and f.n.consent_calls==1,"A completed consent denial without error never retries")
+	f.p.free()
+	f=fixture();arm(f)
+	check(f.p.show_privacy_options(),"Privacy options can open before an error callback")
+	f.n.consent_result.emit(false,true,"Privacy options unavailable")
+	check(not f.p.status().consent_retryable and not f.p.retry_failed_consent() and f.n.consent_calls==1,"An error from the privacy-options form never becomes a startup retry")
 	f.p.free()
 
 func production_inventory():
@@ -101,6 +117,8 @@ func production_inventory():
 		LIVE_FIXTURE.merged({"consent": {"test_device_hashed_ids": []}}, true),
 		LIVE_FIXTURE.merged({"consent": {"debug_geography": 0}}, true),
 		LIVE_FIXTURE.merged({"consent": false}, true),
+		LIVE_FIXTURE.merged({"age_restricted_treatment": "unknown"}, true),
+		LIVE_FIXTURE.merged({"allow_interstitial": "false"}, true),
 	]
 	for config in invalid:
 		check(not provider.initialize(config) and not provider.refresh_consent() and native.consent_calls == 0, "Invalid ad configuration fails before native consent or loading")
@@ -109,6 +127,80 @@ func production_inventory():
 	check(not f.p.status().use_test_ads and f.n.loads.is_empty(), "Production waits for native consent and SDK initialization")
 	arm(f)
 	check(f.n.loads.rewarded.unit == LIVE_FIXTURE.rewarded_unit_id and f.n.loads.interstitial.unit == LIVE_FIXTURE.interstitial_unit_id, "Production requests exactly its configured rewarded and interstitial units")
+	f.p.free()
+
+func teen_inventory():
+	var config = LIVE_FIXTURE.merged({"age_restricted_treatment": "teen", "allow_interstitial": false}, true)
+	var f = fixture(config)
+	f.n.consent_result.emit(true, true, "")
+	check(f.n.native_config.age_restricted_treatment == "teen", "The provider sends the explicit teen treatment to native initialization")
+	f.n.initialization_result.emit("")
+	check(f.n.loads.has("rewarded") and not f.n.loads.has("interstitial"), "A rewarded-only cohort never loads an interstitial")
+	f.n.ad_loaded.emit("rewarded", f.n.loads.rewarded.token)
+	check(f.p.is_ready("rewarded") and not f.p.is_ready("interstitial") and not f.p.show("interstitial", "teen-automatic"), "A rewarded-only cohort can only show rewarded inventory")
+	f.p.free()
+
+	f = fixture(config)
+	f.n.consent_result.emit(true, true, "")
+	f.n.initialization_result.emit("The native ad service could not apply teen protections.")
+	check(not f.p.is_initialized() and f.n.loads.is_empty(), "A failure to apply native teen treatment leaves all ad formats unavailable")
+	f.p.free()
+
+func request_policy_expiry():
+	var native = FakeNative.new()
+	var provider = Provider.new(native)
+	for guard in [null, false, Callable(), func(): return false, func(): return 1, func(_argument): return true]:
+		var blocked = LIVE_FIXTURE.merged({"request_allowed": guard}, true)
+		check(not provider.initialize(blocked) and native.consent_calls == 0, "A denied or invalid configured policy blocks native consent")
+	provider.free()
+
+	var state = {"allowed": true}
+	var config = LIVE_FIXTURE.merged({"request_allowed": func(): return state.allowed}, true)
+	var f = fixture(config)
+	state.allowed = false
+	f.n.consent_result.emit(true, true, "")
+	check(f.n.init_calls == 0 and not f.p.status().consent_ready and not f.p.retry_failed_consent(), "Expiry while native consent is pending blocks SDK initialization")
+	f.p.free()
+
+	state.allowed = true
+	f = fixture(config)
+	f.n.consent_result.emit(true, true, "")
+	state.allowed = false
+	f.n.initialization_result.emit("")
+	check(f.n.loads.is_empty() and not f.p.is_initialized(), "Expiry while SDK initialization is pending blocks preloads")
+	f.p.free()
+
+	state.allowed = true
+	f = fixture(config)
+	f.n.on_load = func(): state.allowed = false
+	f.n.consent_result.emit(true, true, "")
+	f.n.initialization_result.emit("")
+	check(f.n.loads.size() == 1, "Eligibility is checked again between distinct preloads")
+	f.p.free()
+
+	state.allowed = true
+	f = fixture(config)
+	arm(f)
+	f.p.set_suspended(true)
+	state.allowed = false
+	f.p.set_suspended(false)
+	check(not f.p.refresh_consent() and not f.p.show_privacy_options() and not f.p.show("rewarded", "expired-on-resume") \
+		and f.n.consent_calls == 1 and f.n.privacy_calls == 0 and f.n.shown.is_empty(), "Expired eligibility cannot reuse warmed inventory or restart UMP on resume")
+	f.p.free()
+
+	state.allowed = true
+	f = fixture(config)
+	arm(f)
+	f.p.availability_changed.connect(func(): state.allowed = false, CONNECT_ONE_SHOT)
+	check(not f.p.refresh_consent() and f.n.consent_calls == 1 and not f.p.status().consent_loading, "Expiry during refresh notifications settles the request without calling UMP")
+	f.p.free()
+
+	state.allowed = true
+	f = fixture(config)
+	arm(f)
+	f.p.availability_changed.connect(func(): state.allowed = false, CONNECT_ONE_SHOT)
+	check(f.p.show("rewarded", "expiry-during-show") and f.n.shown.is_empty() and f.outcomes.size() == 1 \
+		and f.outcomes[0].result.outcome == "failed", "Expiry during show notifications drains the request without calling native show")
 	f.p.free()
 
 func reward_ordering():
@@ -198,11 +290,12 @@ func load_errors_and_timeout():
 	f.p.free()
 	f=fixture();f.n.consent_result.emit(true,false,"");f.p.advance(Provider.INITIALIZE_TIMEOUT+.1)
 	check(not f.p.is_initialized() and not f.p.status().initializing and not f.p.status().consent_error.is_empty(),"A missing SDK initialization callback leaves ads unavailable")
+	check(not f.p.retry_failed_consent() and f.n.consent_calls==1 and f.n.init_calls==1,"An SDK initialization timeout never reissues the native consent or initialization callback")
 	f.n.initialization_result.emit("")
 	check(not f.p.is_initialized(),"A stale callback after initialization timeout is ignored")
 	f.p.free()
 
 func _initialize():
-	consent_and_readiness();production_inventory();reward_ordering();failures_and_lifecycle();load_errors_and_timeout()
+	consent_and_readiness();production_inventory();teen_inventory();request_policy_expiry();reward_ordering();failures_and_lifecycle();load_errors_and_timeout()
 	print("ADMOB_PROVIDER_QA_RESULT passed=%d failed=%d"%[passed,failures.size()])
 	quit(0 if failures.is_empty() else 1)

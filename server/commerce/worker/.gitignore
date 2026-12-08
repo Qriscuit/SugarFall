@@ -1,0 +1,5 @@
+.cf/
+.wrangler/
+.dev.vars
+.dev.vars.*
+dist/

@@ -42,9 +42,11 @@ func _initialize():
 			runs += 1
 			game.free()
 	for board in [4,8,12]:
-		var config = configs[1]
-		var game = make_game(board,config)
-		game.trial_active=true
+		var game = make_game(board,configs[1])
+		if not game.begin_trial(board):
+			failures.append("Could not start trial %d" % board)
+			game.free()
+			continue
 		game.start_shift()
 		for tick in range(1500):
 			if game.mode != "play": break

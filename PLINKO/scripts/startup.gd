@@ -294,9 +294,9 @@ func _handoff():
 	# reveal Home, a pending result or a restored paused run without changing it.
 	game.page_transition.begin("studio",game.mode)
 	$Stage.hide()
-	game.startup_blocked = false
 	game.reparent(get_tree().root)
 	get_tree().current_scene = game
+	game.finish_startup()
 	if not hum_releasing: queue_free()
 
 func _fail(path: String):

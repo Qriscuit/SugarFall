@@ -303,9 +303,10 @@ func edge_states():
 	check(x.mode=="paused" and x.pickups.size()==1 and x.pickups[0].life==0,"Just-collected zero-life pickup survives without duplicated time")
 	x.free()
 	var good=disk()
-	for mutation in ["fingerprint","rng_number","nan","peg_position","pickup_count","claimed","pending_overrides"]:
+	for mutation in ["area_type","fingerprint","rng_number","nan","peg_position","pickup_count","claimed","pending_overrides"]:
 		var bad=good.duplicate(true)
 		match mutation:
+			"area_type": bad.active_run.area_id=true
 			"fingerprint": bad.active_run.fingerprint="different"
 			"rng_number": bad.active_run.rng_state=123
 			"nan": bad.active_run.remaining="NaN"

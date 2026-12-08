@@ -10,7 +10,7 @@ export XDG_CACHE_HOME="$TMP/cache"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 GODOT="${GODOT:-godot}"
 status=0
-"$GODOT" --headless --path "$ROOT" --script res://tests/reset_progress_qa.gd -- --reset-qa-isolated >"$TMP/reset.log" 2>&1 || status=$?
+"$GODOT" --headless --path "$ROOT" --script res://tests/reset_progress_qa.gd -- --sugarfall-qa --reset-qa-isolated >"$TMP/reset.log" 2>&1 || status=$?
 cat "$TMP/reset.log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$TMP/reset.log"; then
   exit 1

@@ -194,9 +194,10 @@ def audit_native_apk(archive, manifest_dump, badging, package, expect_demo_ads=T
         config = None
     if config is not None:
         check('Shared monetization configuration contains no ad settings', 'ads' not in config)
+        billing = config.get('billing')
+        check('Shared billing configuration contains only the public Worker origin',
+              isinstance(billing, dict) and billing.keys() == {'worker_url'} and isinstance(billing['worker_url'], str))
         if expect_empty_billing:
-            billing = config.get('billing', {})
-            expected_fields = ['verification_url', 'firebase_web_api_key', 'firebase_project_id']
-            check('Unconfigured paid checkout has no backend or Firebase identity', isinstance(billing, dict) and all(billing.get(key) == '' for key in expected_fields), billing)
+            check('Unconfigured paid checkout has no Worker origin', isinstance(billing, dict) and billing.get('worker_url') == '')
     return {'passed': all(item['passed'] for item in checks), 'checks': checks, 'dex': dex,
             'native_metadata': metadata, 'config': config, 'required_classes': sorted(required), 'actual_class_count': len(classes)}

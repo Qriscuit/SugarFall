@@ -1,0 +1,93 @@
+--- a/privacy/index.html
++++ b/privacy/index.html
+@@ -22,7 +22,7 @@
+       <p class="eyebrow">SUNGATI ENTERTAINMENT / PLAYER INFORMATION</p>
+       <h1>Privacy Policy</h1>
+       <p class="privacy-intro">How we handle information when you play our games, visit our website, or contact us.</p>
+-      <p class="privacy-meta">Effective and last updated: <time datetime="2026-11-04">November 4, 2026</time></p>
++      <p class="privacy-meta">Effective and last updated: <time datetime="2026-12-08">December 8, 2026</time></p>
+     </div>
+     <div class="privacy-layout">
+       <nav class="privacy-toc" aria-label="Privacy policy sections">
+@@ -44,7 +44,7 @@
+           <h2>1. Who we are</h2>
+           <p><strong>Sungati Entertainment is a gaming brand of T &amp; D Technologies</strong> (“we,” “us,” or “our”). T &amp; D Technologies is responsible for the information we handle as described in this policy.</p>
+           <p>This policy covers sungati.com and Sungati Entertainment games that link to it, including <strong>Sugarfall</strong> and <strong>Carpet Cleaner</strong>. A game published for another developer may have its own policy, identified in that game and its store listing.</p>
+-          <p>Features vary by game and version. Current development builds of Sugarfall and Carpet Cleaner store progress locally and do not have live advertising or in-app purchasing enabled. The advertising and purchase sections describe our planned ad-supported Google Play releases and apply when those features are enabled.</p>
++          <p>Features vary by game and version. Sugarfall uses Google Play for optional purchases. Its public Google Play release is planned to include advertising with the age and privacy safeguards described below. Current development builds of Carpet Cleaner store progress locally and do not have live advertising or in-app purchasing enabled. For Carpet Cleaner, those sections describe planned features and apply when they are enabled.</p>
+           <p>For privacy questions, contact <a href="mailto:sungatientertainment@gmail.com?subject=Privacy%20question">sungatientertainment@gmail.com</a>.</p>
+         </section>
+         <section id="information">
+@@ -53,22 +53,27 @@
+             <div><dt>Game progress and settings</dt><dd>Our current games save progress, virtual currency, upgrades, and preferences such as audio settings on your device. These local saves are not automatically uploaded to a Sungati account or cloud-save service. Our current games do not require a Sungati player account.</dd></div>
+             <div><dt>Advertising and technical information</dt><dd>In ad-supported releases, Google AdMob processes device and advertising identifiers, IP address (which can indicate approximate location), app and ad interactions, and diagnostic information. See the advertising section below.</dd></div>
+             <div><dt>Purchase information</dt><dd>When you make an in-app purchase, the game can receive product identifiers, purchase tokens or order references, purchase status, and information about the items you own. This information is used to provide or restore purchased content and prevent fraud.</dd></div>
++            <div><dt>Sugarfall purchase sessions</dt><dd>Sugarfall can store a short-lived session credential on your device to authenticate requests to its purchase verification service. This credential is stored separately from the game save.</dd></div>
+             <div><dt>Information you send us</dt><dd>If you contact us, we receive your email address and the message, attachments, or other information you choose to provide. We use this to respond, investigate problems, and handle privacy requests. Please do not send passwords or full payment-card details.</dd></div>
+-            <div><dt>Website requests</dt><dd>Cloudflare hosts and protects this website and processes connection information, such as IP address, browser or device information, requested URLs, and request times, to deliver pages and prevent abuse. Our website does not include advertising or third-party analytics scripts, or set advertising cookies.</dd></div>
++            <div><dt>Website requests</dt><dd>Cloudflare hosts and protects this website and processes connection information, such as IP address, browser or device information, requested URLs, and request times, to deliver pages and prevent abuse. We use Cloudflare Web Analytics to measure site traffic and page performance. The website does not serve advertisements.</dd></div>
+           </dl>
+           <p>We use information to provide game features, remember preferences, deliver purchases and optional ad rewards, measure and troubleshoot advertising, respond to support requests, protect against abuse, and meet legal obligations.</p>
+         </section>
+         <section id="advertising">
+           <h2>3. Ads &amp; privacy choices</h2>
+           <p>Our ad-supported game releases use <strong>Google AdMob</strong>. Ads may include rewarded ads that provide an in-game benefit when you choose to watch them.</p>
++          <p>In the planned public release, teens in supported countries may choose to watch a rewarded ad once the age and privacy checks are met. Those ads will use restricted, non-personalized delivery without remarketing.</p>
++          <p>Eligible adults may get optional rewarded ads and automatic ads between eligible game results after the app checks any required privacy choices. Ads will stay off when age or country is unknown, the applicable rules have not been reviewed, or a required authorization is missing.</p>
+           <p>Google’s Mobile Ads SDK collects and shares IP addresses, device or account identifiers (including the Android advertising ID and app set ID where available), app and ad interactions, and diagnostics. Google uses this information to deliver and measure ads, prevent fraud, and, where permitted by your choices and applicable rules, personalize ads. Non-personalized or limited ads can still involve data processing for delivery, measurement, and fraud prevention.</p>
+-          <p>For ad-supported releases, where consent is required, we obtain it before the relevant ad processing begins and provide a way to review or withdraw it. In a release with a consent form, use the privacy options provided with that form. You can also manage your advertising ID in Android’s privacy or advertising settings and review <a href="https://myadcenter.google.com/">Google’s ad personalization controls</a>. Available controls depend on your device, region, and Google account.</p>
++          <p>For ad-supported releases, where consent is required, we obtain it before the relevant ad processing begins and provide a way to review or withdraw it. In a release with a consent form, use the privacy options provided with that form. When Google’s User Messaging Platform makes privacy options available in Sugarfall, use <strong>Settings → Ad privacy choices</strong> to review or change them. You can also manage your advertising ID in Android’s privacy or advertising settings and review <a href="https://myadcenter.google.com/">Google’s ad personalization controls</a>. Available controls depend on your device, region, and Google account.</p>
+           <p>Read <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> and <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from apps that use its services</a>. Selecting an advertiser’s link takes you to that advertiser’s service, which has its own privacy practices.</p>
+         </section>
+         <section id="purchases">
+           <h2>4. In-app purchases</h2>
+           <p>Our games may be free to download and offer optional in-app purchases. For purchases made through Google Play, Google processes your payment under its own terms and privacy policy. <strong>We do not receive your full payment-card number or card security code.</strong></p>
+           <p>Purchase information available to the game is used to confirm transactions, grant or restore entitlements, resolve purchase problems, and prevent fraud. If you contact us about a purchase, we may ask for the relevant order reference so we can investigate.</p>
++          <p>When Sugarfall verifies or restores a purchase, the game sends its app package name, the product identifier and the Google Play purchase token over HTTPS to our verification service on Cloudflare Workers. The service checks the purchase with Google Play. In Cloudflare D1, it stores a hash of the purchase token along with the package, product, purchase option, verification and acknowledgement status, and verification times.</p>
++          <p>The verification service processes the IP address that accompanies the request. It stores a keyed hash of the IP address and a hash of the session identifier to limit repeated or abusive requests.</p>
+           <p>Deleting a game or its local data does not erase Google’s purchase records or automatically cancel a subscription. If you purchase a subscription, manage or cancel it through <a href="https://support.google.com/googleplay/answer/7018481?hl=en">Google Play’s subscription settings</a>.</p>
+         </section>
+         <section id="sharing">
+@@ -76,9 +81,9 @@
+           <p>Information is processed by the services needed for the features you use:</p>
+           <ul>
+             <li><strong>Google AdMob:</strong> advertising, ad measurement, diagnostics, and fraud prevention in ad-supported releases.</li>
+-            <li><strong>Google Play:</strong> app distribution and payment processing for Google Play purchases.</li>
++            <li><strong>Google Play:</strong> app distribution and payment processing for Google Play purchases, and transaction verification for Sugarfall.</li>
+             <li><strong>Google’s email service:</strong> receiving and responding to messages sent to our Gmail contact address.</li>
+-            <li><strong>Cloudflare:</strong> website hosting, delivery, and security. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s Privacy Policy</a>.</li>
++            <li><strong>Cloudflare:</strong> website hosting, delivery, and security. Cloudflare Workers runs Sugarfall’s purchase verification service, and Cloudflare D1 stores its verification records. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s Privacy Policy</a>.</li>
+           </ul>
+           <p>We may also disclose information when required by law, to protect users and our services, to investigate fraud or security incidents, or in connection with a business transfer subject to applicable privacy protections. We do not sell personal information for money.</p>
+         </section>
+@@ -86,16 +91,17 @@
+           <h2>6. Retention &amp; deletion</h2>
+           <p><strong>Local game data</strong> remains on your device until you reset it, clear the app’s storage, or uninstall the game, subject to any backup or restore settings provided by your device or operating system. These actions may permanently remove progress. We cannot remotely erase a local save from your device.</p>
+           <p><strong>Support messages and information you provide</strong> are kept while needed to handle your request and any related issue. We delete or de-identify them when they are no longer needed, unless a legal obligation, dispute, security investigation, or fraud-prevention need requires retention. Any records we retain for those reasons are limited to that purpose and kept only as long as needed.</p>
++          <p><strong>Sugarfall purchase verification records</strong> are kept to provide and restore purchase access, resolve purchase problems, and prevent abuse. The verification service is configured to clean up rate-limit records and unfinished verification records older than one day. Use the contact below to ask about completed verification records that we control.</p>
+           <p><strong>Ad, payment, and hosting providers</strong> retain the information they process according to their own policies and legal obligations. Clearing a local save does not remove information held by Google or another provider; use that provider’s privacy controls or contact it directly.</p>
+           <div class="privacy-contact">
+             <h3>Request access or deletion</h3>
+             <p>Email <a href="mailto:sungatientertainment@gmail.com?subject=Privacy%20data%20request">sungatientertainment@gmail.com</a> with the subject “Privacy data request.” Include the game name and describe your request. For support correspondence, contact us from the email address you used previously if possible.</p>
+-            <p>We may ask for information reasonably needed to verify the request. We will explain any information we must retain and why. Please do not send a password or full payment-card details.</p>
++            <p>We may ask for information reasonably needed to verify the request. We will explain any information we must retain and why. Please do not send a password, purchase token, or full payment-card details.</p>
+           </div>
+         </section>
+         <section id="security">
+           <h2>7. Security &amp; international processing</h2>
+-          <p>We use reasonable safeguards appropriate to the information we handle, including HTTPS for this website and limiting access to support correspondence. Google reports that Mobile Ads SDK data is encrypted in transit using TLS. No method of storage or transmission can guarantee absolute security.</p>
++          <p>We use reasonable safeguards appropriate to the information we handle, including HTTPS for this website and Sugarfall purchase verification, and limiting access to support correspondence and verification records. Google reports that Mobile Ads SDK data is encrypted in transit using TLS. No method of storage or transmission can guarantee absolute security.</p>
+           <p>Our service providers operate internationally, so information they process may be handled outside your country. Their privacy policies explain their processing locations and transfer safeguards.</p>
+         </section>
+         <section id="rights">
+@@ -105,7 +111,9 @@
+         </section>
+         <section id="children">
+           <h2>9. Age &amp; children’s privacy</h2>
+-          <p>Our games covered by this policy are intended for players <strong>aged 16 and older</strong> and are not directed to children under 13. We do not knowingly collect personal information from children under 13, or below a higher age where parental authorization is required by applicable law.</p>
++          <p><strong>Sugarfall’s public Google Play release is intended for players aged 13 and older.</strong> Carpet Cleaner and the other games covered by this policy are intended for players <strong>aged 16 and older</strong>. The games covered by this policy are not directed to children under 13.</p>
++          <p>To apply local age and privacy rules, the planned Sugarfall release will ask for age information and a country. It will process those answers on your device and retain the age band there. The app will not send your date of birth to us or to ad providers.</p>
++          <p>If a Sugarfall release receives age information from Google Play to meet local requirements, the app will use it only to apply legally required age safeguards. It will not send the information to our purchase verification service or ad providers, or use it for advertising or analytics.</p>
+           <p>If you are a parent or guardian and believe a child has provided us with personal information, please contact us with the game name and relevant details. We will investigate and take appropriate steps to remove information we control. If a future game is intended for a younger audience, its privacy information and data practices will be updated for that audience.</p>
+         </section>
+         <section id="changes">

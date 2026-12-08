@@ -594,7 +594,7 @@ func _action_at(p: Vector2) -> String:
 	if TREATS_RECT.has_point(p): return "treats"
 	if PLAY_RECT.has_point(p): return "play"
 	if twin_selected and twin_control_visible() and not special_owned():
-		if paid_rect().has_point(p): return "cancel" if g.ability_ui.card_confirming() else "paid"
+		if g.ability_ui.paid_actions_visible() and paid_rect().has_point(p): return "cancel" if g.ability_ui.card_confirming() else "paid"
 		if buy_rect().has_point(p): return "confirm" if g.ability_ui.card_confirming() else "buy"
 	if has_selection() and buy_rect().has_point(p): return "buy"
 	return ""
@@ -802,7 +802,7 @@ func press(p):
 			_sync_states()
 			_request_redraw()
 			return
-		if paid_rect().has_point(p):
+		if g.ability_ui.paid_actions_visible() and paid_rect().has_point(p):
 			g.ability_ui.buy_from_card()
 			_sync_states()
 			_request_redraw()
@@ -956,8 +956,10 @@ func _draw_twin_card():
 		_purchase_button(TWIN_PAID_RECT,"Cancel",false)
 	else:
 		_purchase_button(TWIN_BUY_RECT,"Buy %s" % g.credits_text(special_cost()),special_unlocked() and g.can_afford(special_cost()) and not offer.pending and not g.ability_ui.can_restore())
-		var paid_label="Restore" if g.ability_ui.can_restore() else ("Pending" if offer.pending else "Buy "+offer.price_label)
-		_purchase_button(TWIN_PAID_RECT,paid_label,(offer.available or g.ability_ui.can_restore()) and not offer.pending)
+		if g.ability_ui.paid_actions_visible():
+			var restoring=g.ability_ui.show_restore_action()
+			var paid_label="Restore" if restoring else ("Pending" if offer.pending else "Buy "+offer.price_label)
+			_purchase_button(TWIN_PAID_RECT,paid_label,(offer.available or restoring) and not offer.pending)
 	if not g.ability_ui.message.is_empty() and not special_owned():
 		_card_label(g.ability_ui.message,TWIN_MESSAGE_RECT,19,g.MUTED)
 	g.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)

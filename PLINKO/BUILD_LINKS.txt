@@ -1,3 +1,20 @@
+CURRENT SOURCE - 8 DECEMBER 2026
+
+Latest Google Play Production draft: 0.8.0-rc18, code 59, package com.sungati.sugarfall.
+Local AAB: builds/rc18-production-59/out/Sugarfall-v0.8.0-rc18-Android.aab
+SHA-256 30a6fd74eefee662be6b574b4772419719b8380bf990bf3f5986fd0c7e1a7363
+715 signed-artifact checks passed. The candidate uses the production purchase Worker and the same gameplay as Internal code 58. Play shows Not yet sent for review. The same bundle is available to invited Internal testers and was installed and launched on the Pixel 6 Pro. Owner playtest remains open.
+Verification: builds/rc18-production-59/out/production-candidate-evidence.json
+Play: https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4698045740768236617/releases/1/details
+Internal: https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/7/details
+
+Previous Google Play Internal release: 0.8.0-rc17-privacy-qa, code 58, package com.sungati.sugarfall.
+Local AAB: builds/rc17-privacy-qa-58/out/Sugarfall-v0.8.0-rc17-privacy-qa-Android.aab
+SHA-256 4fb8cb9af9bb47d6d06c75826c1b43377f9db433ed821f01da35f6a74d43cd1d
+715 signed-artifact checks passed. The release used the QA purchase Worker before code 59 superseded it on Internal testing.
+Verification: builds/rc17-privacy-qa-58/out/privacy-qa-evidence.json
+Play: https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/6/details
+
 LATEST LOCAL PLAY CANDIDATE - 19 NOVEMBER 2026
 
 0.8.0-rc8, code 49, package com.sungati.sugarfall

@@ -82,6 +82,10 @@ $results = New-Object System.Collections.Generic.List[object]
 function Invoke-GodotCheck([string]$Name, [string[]]$Arguments, [string]$Expected) {
     # A focused rerun still performs the same isolation probe and asset import.
     if ($Suites.Count -gt 0 -and $Name -notin @('isolation','import') -and $Name -notin $Suites) { return '' }
+    if ($Name -notin @('isolation','import')) {
+        if ('--' -notin $Arguments) { $Arguments += '--' }
+        $Arguments += '--sugarfall-qa'
+    }
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $enginePath
     $info.Arguments = (@('--headless', '--audio-driver', 'Dummy', '--path', $copyRoot) + $Arguments | ForEach-Object { Quote-NativeArgument $_ }) -join ' '

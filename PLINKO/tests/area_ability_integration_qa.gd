@@ -8,12 +8,14 @@ var failures: Array[String]=[]
 
 class Fixture extends "res://scripts/main.gd":
 	var fail_write=false
+	var play_feature=false
 	var writes=0
 	var candidate: Dictionary={}
 	func _ready(): pass
 	func _process(_delta): pass
 	func _physics_process(_delta): pass
 	func _draw(): pass
+	func native_purchases_available() -> bool: return play_feature
 	func load_game(): assert(false,"Integration fixture must not read player profiles")
 	func write_profile_file(data: Dictionary) -> bool:
 		writes+=1;candidate=data.duplicate(true)
@@ -27,6 +29,7 @@ class StoreFixture extends RefCounted:
 	var response_code=0
 	func offer(_product: String) -> Dictionary:
 		return {"available":true,"pending":pending,"price_label":"€3.49","error":""}
+	func backend_configured() -> bool: return true
 	func has_entitlement(_product: String) -> bool: return entitled
 	func purchase(product: String) -> Dictionary:
 		if response_code!=0:
@@ -197,7 +200,7 @@ func restore_feedback():
 	g.free()
 	g=fixture("bakery");g.ability_access=Access.new(false);select_card(g)
 	tap(g,g.upgrade_map.paid_rect())
-	check(g.ability_ui.message=="Store unavailable" and not g.ability_ui.owned(),"Public restore without a configured provider reports unavailable without granting access")
+	check(g.ability_ui.message.is_empty() and not g.ability_ui.owned(),"The hidden unconfigured store position cannot attempt restore or grant access")
 	g.free()
 
 func entitlement_loss_checkpoint():
@@ -262,7 +265,7 @@ func card_edges():
 
 func live_pending_and_completion():
 	for area in Campaign.IDS:
-		var g=fixture(area);g.ability_access=Access.new(false)
+		var g=fixture(area);g.play_feature=true;g.ability_access=Access.new(false)
 		var store=StoreFixture.new();g.ability_ui.billing=store;g.ability_access.bind_provider(store)
 		g.highest_unlocked=8;g.levels[1]=6 if area=="gelato" else 4
 		if area=="gelato": g.gelato_shop_revision=0;g.ensure_gelato_shop_state()
@@ -294,6 +297,7 @@ func live_pending_and_completion():
 func immediate_checkout_errors():
 	for code in [1,2]:
 		var g=fixture("bakery")
+		g.play_feature=true
 		g.ability_access=Access.new(false)
 		var store=StoreFixture.new();store.response_code=code
 		g.ability_access.bind_provider(store);g.ability_ui.billing=store
@@ -305,7 +309,29 @@ func immediate_checkout_errors():
 		store.purchase_result.disconnect(g.ability_ui._store_result)
 		g.free()
 
+func store_visibility():
+	for area in Campaign.IDS:
+		var g=fixture(area);g.play_feature=true;g.ability_access=Access.new(false)
+		g.ability_access.bind_provider(g.ability_ui.billing)
+		select_card(g)
+		var map=g.upgrade_map
+		check(not g.purchase_store_visible() and not g.settings_menu_layout().actions.has("purchases") and not g.ability_ui.paid_actions_visible(),area+" unconfigured Play verifier hides store controls")
+		check(map._action_at(map.paid_rect().get_center()).is_empty() and g.ability_ui.action_at(g.ability_ui.EARLY_RECT.get_center()).is_empty() and g.ability_ui.action_at(g.ability_ui.RESTORE_RECT.get_center()).is_empty(),area+" hidden paid and restore positions have no action")
+		var wallet=g.bank;tap(g,map.paid_rect())
+		check(g.bank==wallet and g.ability_access.pending.is_empty() and not g.ability_ui.owned(),area+" tapping the hidden position cannot start a purchase")
+		g.ability_ui.billing.configure_backend(func(_purchase): return {})
+		check(g.purchase_store_visible() and g.settings_menu_layout().actions.has("purchases") and g.ability_ui.paid_actions_visible() and g.ability_ui.show_restore_action(),area+" configured verifier retains restore even without a connected Play client")
+		check(map._action_at(map.paid_rect().get_center())=="paid" and g.ability_ui.action_at(g.ability_ui.RESTORE_RECT.get_center())=="restore",area+" configured store retains reachable restore targets")
+		tap(g,map.paid_rect())
+		check(g.ability_ui.message=="Store unavailable" and not g.ability_ui.owned() and g.bank==wallet,area+" unavailable native client reports restore failure without granting or charging")
+		g.ability_ui.billing.configure_backend(Callable())
+		g.highest_unlocked=8;g.levels[1]=6 if area=="gelato" else 4
+		if area=="gelato": g.gelato_shop_revision=0;g.ensure_gelato_shop_state()
+		wallet=g.bank;tap(g,map.buy_rect())
+		check(g.ability_ui.owned() and g.ability_unlock_source=="earned" and g.bank==wallet-g.ability_ui.cost(),area+" earned coin route remains usable with the store hidden")
+		g.free()
+
 func _initialize():
-	gestures();earned_and_paid();area_reset_and_public();restore_feedback();entitlement_loss_checkpoint();card_edges();live_pending_and_completion();immediate_checkout_errors()
+	gestures();earned_and_paid();area_reset_and_public();restore_feedback();entitlement_loss_checkpoint();card_edges();live_pending_and_completion();immediate_checkout_errors();store_visibility()
 	print("AREA_ABILITY_INTEGRATION_QA_RESULT passed=%d failed=%d"%[passed,failures.size()])
 	quit(0 if failures.is_empty() else 1)

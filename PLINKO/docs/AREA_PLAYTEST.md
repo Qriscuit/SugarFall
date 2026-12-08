@@ -1,5 +1,97 @@
 # Area acceptance playtest
 
+## Play code 54 update attempt on Pixel 6 Pro, 7 December 2026
+
+At 7:51 p.m. ET, the official Play opt-in page displayed **You’re a tester** on the Pixel 6 Pro. Google Play still served the existing RC7/code 48 build. Console showed **Sugarfall 0.8.0-rc13-billing-qa**/code 54 active and available on Internal testing. Publishing overview showed no Internal release change awaiting review.
+
+App Bundle Explorer generated device-specific APK splits for Google Pixel 6 Pro (`raven`), Android 17/API 37. All five selected files declared version code 54 and had the same Android 17 signing certificate SHA-256 as installed code 48. The selected files were the base, install-time assets, ARM64, English and `xxxhdpi` splits. At 7:53:26 p.m. ET, ADB updated the package in place with those Play-signed files, leaving the existing app data in place. On launch, Play's installer check displayed **Get this game from Play**.
+
+The Play Store remediation and official tester download had yet to deliver code 54 at that checkpoint. The exact App Bundle Explorer link returned **Item not found**. Internal App Sharing remained unconfigured and showed a terms acceptance step. [Internal release evidence](GOOGLE_PLAY_PIPELINE.md#4-upload-the-aab-and-release-to-the-intended-test-track).
+
+At 8:00:45 p.m. ET, the native Play Store **Update from Play** action completed the in-place update. Android reported `com.sungati.sugarfall`, `versionCode=54`, `versionName=0.8.0-rc13-billing-qa`, installer `com.android.vending` and package-manager **Retain data**. The game opened at Bakery tray 1, with 0 coins and the Mabel intro. The package-manager result establishes data retention for the update. The session had no earlier in-game progress snapshot for comparison.
+
+On the same build, Jam Burst opened a Google Play test checkout with **Test card, always approves** and **This is a test order, you will not be charged.** Play showed **Payment successful**. Console Order management recorded the permanent `early-unlock` test order as **Processed** at 8:02:40 p.m. ET and **Refunded** at 8:07:41 p.m. ET, for INR 0.00. Play showed a purchase verification preference sheet after payment. Its selection was left as displayed.
+
+After a forced relaunch and manual **Restore**, the game initially remained on **Restoring Google Play purchases.** During the observation window, QA D1 showed no purchase row or acknowledgement for this test order and no receipt verification rate counter. No additional HTTP 401 was observed for the receipt. Code 54 has no timeout for the native restore callback. A missing callback can leave the restore state waiting. The cause of this instance remains unconfirmed. [QA environment and verification records](monetization/ACCOUNT_SETUP.md#cloudflare-verification).
+
+After the refund, the game was relaunched cold at 8:09:16 p.m. ET. **Settings → Purchases → Restore** completed with **Purchases checked.** Play had no active Jam Burst order at that point. Play delivery, launch and empty-inventory restore passed. At this checkpoint, verification, entitlement delivery, acknowledgement and restore of an owned purchase remained open.
+
+A separate Godot 4.6.3 test loaded the code 54 billing controller with a fake Play client. The client dropped the restore callback, disconnected, reconnected and retried. The controller stayed in the failed phase with `_query_outstanding` set and issued only one native query. This reproduces the missing-callback latch in isolation. The reason the device attempt stalled remains unconfirmed.
+
+## Code 54 licensed retry and code 55 restore fix, 7 December 2026
+
+At about 9:13 p.m. ET the tester completed the Google Play prompt in the code 54 Jam Burst test checkout. The no-charge purchase succeeded, and the Pixel showed **Owned**. QA D1 recorded one granted and acknowledged row, first verified at 21:13:37.595 ET with its most recent verification before restart at 21:13:38.618 ET. Play Order management still showed the order **Processed** after the earlier attempt's refund window had elapsed. This verifies checkout, entitlement delivery and acknowledgement for Jam Burst on the QA build.
+
+A cold restart at 21:14:16 ET showed Jam Burst **Pending**. Global Restore remained on **Restoring Google Play purchases.** QA showed no new receipt verification counter for that restart. No new charge occurred. Restore of an owned purchase remained open.
+
+A deliberately delayed request in Godot reproduced the startup failure. When `Node.reparent` moves the game at the studio-to-game handoff, its `HTTPRequest` leaves the scene tree and the pending request is cancelled without receiving the `request_completed` signal. The fix configures and binds billing during profile initialization, then starts it after the game is reparented and assigned as `current_scene`. Direct launches of the main scene start billing immediately. Pre-handoff resume skips billing refresh.
+
+Code 55 validation passed 299 startup profile assertions in a clean OpenGL run, 83 native billing assertions and 74 purchase checkpoint assertions. The Worker verifier passed 86 combined assertions with source and exact compiled RC13 coverage. The signed follow-up `0.8.0-rc14-billing-qa`/code 55 passed 707 exact-artifact checks. After processing the upload, Play Console showed the release **Available to internal testers**. The Pixel initially still showed code 54 through the Store. [Code 55 artifact evidence](../builds/rc14-billing-qa-55/out/billing-qa-evidence.json) · [Internal release details](https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/3/details).
+
+## Play code 55 Jam Burst restore on Pixel 6 Pro, 7 December 2026
+
+At 21:39:05 ET, Google Play updated Sugarfall in place on the Pixel 6 Pro running Android 17/API 37. Android reported `com.sungati.sugarfall`, code 55, version `0.8.0-rc14-billing-qa` and installer `com.android.vending`. The package's `firstInstallTime` matched the pre-update value.
+
+The 21:39:15 ET cold launch showed Jam Burst **Owned** before its natural campaign unlock. QA D1 still held one granted purchase with acknowledgement set to 1 and first verification at 21:13:37.595 ET. Automatic restore advanced the same row's `verified_at` to 21:39:18.039 ET.
+
+At 21:40:07 ET, **Settings → Purchases → Restore** returned **Purchases checked.** QA reverified the same acknowledged grant at 21:40:07.220 ET. No second purchase, charge or HTTP 401 appeared during this flow. The test used the existing licensed Jam Burst order and QA credential. On-device cold-start and manual restore passed for that order. Production credential and real-payment acceptance, a fresh install, declined and pending payments, and the three other SKUs remain open. [Code 55 artifact evidence](../builds/rc14-billing-qa-55/out/billing-qa-evidence.json) · [Internal release details](https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/3/details).
+
+## Play code 56 paid Jam Burst on Pixel 6 Pro, 7 December 2026
+
+The signed `0.8.0-rc15-billing-production`/code 56 AAB passed 707 checks and was available through Internal testing. It uses the production Worker. Its SHA-256 is `bc8347b093ebf12a9524aefe5640a14eb47bc67043b18e7218f820f49e180bf6`. At about 22:04 ET, the production Worker returned HTTP 200 and `ready:true`. The Jam Burst-specific production D1 check found zero purchase rows and zero grants before the test. [Exact code 56 artifact](../builds/rc15-billing-production-56/out/billing-qa-evidence.json) · [Internal release details](https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/4/details).
+
+At 22:31:21 ET, Google Play updated the owner profile in place on the Pixel 6 Pro running Android 17. The package's `firstInstallTime` matched its pre-update value. At 22:33:21 ET, the isolated buyer profile completed a fresh Play installation of code 56 before checkout.
+
+The tester completed the real Jam Burst purchase. Play Order management showed one `early-unlock` order **Processed** at 22:35:22 ET. The price was US$2.99 plus US$0.20 tax, for a US$3.19 total. The production Worker recorded a single granted and acknowledged purchase with first verification at 22:35:39.751 ET and a subsequent verification at 22:36:10.841 ET.
+
+The 22:37:03 ET cold launch on the same buyer profile showed **Owned**. Production D1 advanced `verified_at` on that same grant to 22:37:06.218 ET. **Settings → Purchases → Restore** returned **Purchases checked.** and advanced verification on the same acknowledged grant to 22:37:42.942 ET. The flow completed with one charge, one grant and no HTTP 401.
+
+After testing, the original two-account License testing list was reselected and the temporary single-account list was unselected. Reloading Console confirmed both selections. The Sugarfall Internal tester list stayed selected. This pass covers paid Jam Burst checkout, verification, acknowledgement, cold-start ownership and manual restore on the same buyer profile. Reinstall after purchase, pending and declined payments, refunds, ad removal, other products and public approval remain open. [Commerce account setup](monetization/ACCOUNT_SETUP.md) · [Release checklist](RELEASE_READINESS_CHECKLIST.md).
+
+## Ad startup failure reproduced on Play code 56
+
+The Pixel 6 Pro launched the Play-installed `0.8.0-rc15-billing-production` in the owner profile. After a Bakery campaign attempt, the optional rewarded placement stayed on **Checking ad privacy**. The game initialized the AdMob provider while startup held the main scene. Moving that scene to the root shut down the provider before it became ready.
+
+The fix starts ads after the loading-screen handoff and preserves saved ad timing and reward receipts. Direct launches still start immediately. Two new startup assertions failed against frozen code 56 and passed with the fix. The fixed source passed 305 startup, 80 AdMob provider, 54 native ad integration and 36 Remove Ads checks. This records the device failure and isolated regression tests. Ad playback and a Play purchase of Remove Automatic Ads require a new signed candidate. [Startup test](../tests/startup_profile_qa.gd) · [Release checklist](RELEASE_READINESS_CHECKLIST.md).
+
+## Play code 57 ads and purchase catalog on Pixel 6 Pro
+
+At 23:17:44 ET on 7 December, Google Play updated the owner profile in place to `0.8.0-rc16-ads-qa`, code 57. Android reported `com.android.vending` as installer and retained `firstInstallTime` from code 56. The signed AAB uses the QA purchase verifier. AdMob test mode targets this version. [Exact artifact](../builds/rc16-ads-qa-57/out/billing-qa-evidence.json) · [Internal release](https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/5/details).
+
+After a Bakery attempt, the rewarded placement showed **Tap to retry ad privacy**. Google UMP explicitly reported that no forms were configured for Sugarfall. One retry received 502 and a later retry returned the same missing-form error. The client withheld ad playback. US and European forms were subsequently saved in AdMob as drafts. No ad played and no reward was granted in this device check.
+
+**Settings → Purchases → Restore purchases** returned **Purchases checked.** Remove Automatic Ads still showed **Store unavailable**. At 23:25:20 ET, a fresh Google Play Billing catalog query returned `PRODUCT_NOT_FOUND` (`3`) for `remove_ads`, `sugarfall_gelato_ability` and `sugarfall_crystal_ability`, even though Play Console showed their new permanent options active. Google cites catalog propagation as one possible cause of this status for newly created products. No purchase window opened and no charge occurred. [Play Billing product statuses](https://developer.android.com/reference/com/android/billingclient/api/UnfetchedProduct.StatusCode).
+
+After AdMob published the app-specific US opt-out form, code 57 loaded it. **Settings → Ad privacy choices** displayed **My data preferences**. The test selected **Don't sell or share my data**. An optional rewarded ad displayed Google's **Test Ad** label and the game raised the result from 32 to 48 coins with **Bonus added**. A later result stayed at 37 coins when the confirmation was cancelled before opening an ad. One test creative opened an 18+ Play listing. AdMob's Sugarfall-specific controls now show **Dating** blocked. Verify actual delivery filters and close behavior with the final teen settings. This pass covers the US privacy UI, rewarded test playback, and in-game credit. It leaves other consent regions and ad removal open.
+
+The 13th repeated Bakery attempt triggered an automatic interstitial with Google's **Test Ad** label. Closing it returned the player to the same campaign result with 32 coins and its optional reward still on offer. The fresh catalog query at 23:45:19 ET still returned `PRODUCT_NOT_FOUND` for all three new products. Play Console showed the ad-removal purchase option active at INR 990.00 in India and US$8.99 in the United States.
+
+On 8 December (ET), all four products appeared after applying a temporary US configuration in Play Billing Lab. Remove Automatic Ads showed INR 990.00. Around 00:18, the checkout displayed Google's **Test instrument** and **will not be charged**. Returning to Sugarfall showed **Purchased**. The QA D1 row for `remove_ads` / `remove-ads` was `granted` and acknowledged, first verified at 00:18:29. After force-stop and cold launch the game still showed **Purchased**. Manual Restore at 00:21:08 showed **Restoring Google Play purchases**, then **Purchased**. QA D1 reverified the same acknowledged grant at 00:21:08.
+
+After the purchase, 14 repeated Bakery attempts reached results without an automatic ad. The optional bonus still played a labeled **Test Ad** and credited 17 coins, raising the result from 34 to 51. The game showed **Bonus added** and collected the result once. Billing Lab was reset to its default country. A fresh catalog query at 00:28:48 returned all four product IDs with no missing statuses. The cause of the earlier catalog failure remains unconfirmed. This test covers the Internal build, no-charge checkout and QA verification service. A paid production Remove Automatic Ads checkout and the other two ability purchases remain open.
+
+## Play code 58 privacy and protected play on Pixel 6 Pro
+
+The signed `0.8.0-rc17-privacy-qa`, code 58, passed all 715 exact-artifact checks, including Android plugin registration and permission checks. Play showed **Available to internal testers**. The AAB SHA-256 is `4fb8cb9af9bb47d6d06c75826c1b43377f9db433ed821f01da35f6a74d43cd1d`. At 00:29:17 ET on 8 December, the Pixel 6 Pro owner profile updated in place with `com.android.vending` as installer. [Exact artifact](../builds/rc17-privacy-qa-58/out/privacy-qa-evidence.json) · [Internal release](https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/6/details)
+
+First launch showed **Age and country**. The test used Back without entering or saving age information, completed a Bakery tray and reached **Collect** without a rewarded-ad option. Settings showed **Age and country** and **Privacy policy**. The link opened the canonical HTTPS policy in the phone browser. Remove Automatic Ads still showed **Purchased**. At 00:30:53, manual Restore showed **Restoring Google Play purchases** and returned to **Purchased**. The QA D1 record showed the grant was acknowledged and reverified at 00:30:53. The phone was returned to the owner's Home screen. [Published policy](https://sungati.com/privacy/)
+
+This check covers the Play-installed privacy link, play when age is unknown, and retained purchase ownership after the update. The teen rewarded allowlist is empty pending individual market review. Teen and adult market-specific ad acceptance, public declarations and Production remain open.
+
+## Play code 59 owner handoff on Pixel 6 Pro
+
+On 8 December, Play reused the signed Production bundle `0.8.0-rc18` (code 59) on the existing Internal track. The Production release continued to show **Not yet sent for review**. Google Play delivered code 59 to the owner Pixel profile at 01:35:12 ET after its **Update from Play** prompt. ADB confirmed version code 59, package `com.sungati.sugarfall`, and installer `com.android.vending`. Sugarfall opened to Mabel's first-run intro. [Internal release](https://play.google.com/console/u/0/developers/7818917256944922697/app/4972824843363559628/tracks/4700032646742686841/releases/7/details).
+
+The owner profile reported Sugarfall uninstalled during the earlier storefront checks, with code 58 still installed for a secondary profile. The owner install showed zero coins at launch. The previously visible owner progress did not appear. No Sugarfall reset or app-data clear was performed. Owner playtest, save investigation and live purchase acceptance on code 59 are open. The live purchase verifier rejects license-test purchases. [Release checklist](RELEASE_READINESS_CHECKLIST.md).
+
+## Play RC7 on Pixel 6 Pro, 5 December 2026
+
+The owner joined Internal testing, installed Sugarfall from Google Play and reported playing it successfully. The device identified the app as **0.8.0-rc7, code 48**, package `com.sungati.sugarfall`, installed through `com.android.vending`. A separate USB smoke on the Pixel 6 Pro with Android 17 cold-started to Bakery tray 1 and showed readable Settings without developer controls. Returning from the background preserved the same visible tray and coin balance. The USB smoke did not start a run, inspect or reset the save, play an ad, purchase anything or change settings. The owner play session is separate evidence. Install-over acceptance, live ad and billing tests, 16 KB runtime and sustained performance remain open. RC9 and later candidates have not been Play-tested by this session.
+
+## Pixel 6 Pro smoke check, 5 December 2026
+
+The connected Pixel 6 Pro ran Android 17 (API 37), at 1440 × 3120 on ARM64 with 4 KB memory pages. The test used the existing sideloaded Android preview **0.7.19, code 46**, package `org.pegfoundry.prototype.preview`. Home loaded, Settings was readable, and backgrounding and returning preserved the visible Bakery tray and coin balance. No gameplay, save reset, install-over update, ad playback or purchase was exercised. This smoke does not close D01–D17 or establish 16 KB runtime compatibility. The separate Play package `com.sungati.sugarfall` was absent at the start of the check.
+
 Use this record for AF-008 (human progression/teaching) and AF-009 (physical phone). Automated runs and desktop screenshots are separate evidence. Leave a result blank until it has actually been observed.
 
 ## Session

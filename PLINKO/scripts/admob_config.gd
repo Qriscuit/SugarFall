@@ -8,6 +8,16 @@ const DEMO_PUBLISHER = "3940256099942544"
 const DEMO_APP = "ca-app-pub-3940256099942544~3347511713"
 const DEMO_REWARDED = "ca-app-pub-3940256099942544/5224354917"
 const DEMO_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
+const REQUEST_BLOCKED = "Ads are unavailable under the current privacy choices."
+
+static func requests_allowed(config: Dictionary) -> bool:
+	if not config.has("request_allowed"):
+		return true
+	var check = config["request_allowed"]
+	if not check is Callable or not check.is_valid() or check.get_argument_count() != 0:
+		return false
+	var allowed: Variant = check.call()
+	return allowed is bool and allowed
 
 static func read(production: bool) -> Dictionary:
 	var path = PRODUCTION_PATH if production else PREVIEW_PATH

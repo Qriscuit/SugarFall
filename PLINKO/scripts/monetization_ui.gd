@@ -65,7 +65,7 @@ func press_purchases(p: Vector2):
 	elif NATIVE_RESTORE.has_point(p) and billing.can_restore() and not billing.restore_status().restoring:
 		purchase_message=""
 		billing.restore()
-	elif NATIVE_BUY.has_point(p) and billing.offer(product).available:
+	elif NATIVE_BUY.has_point(p) and g.automatic_ad_purchase_offered() and billing.offer(product).available:
 		purchase_message=""
 		billing.purchase(product)
 
@@ -86,8 +86,9 @@ func draw_purchases():
 	elif offer.pending: label="Purchase in progress"
 	elif restoring: label="Checking purchases…"
 	elif billing.needs_restore(product): label="Restore to check purchase"
+	elif not g.automatic_ad_purchase_offered(): label="Automatic ads are off"
 	elif offer.available: label="Buy · "+offer.price_label
-	g.button(NATIVE_BUY,label,offer.available)
+	g.button(NATIVE_BUY,label,offer.available and g.automatic_ad_purchase_offered())
 	g.button(NATIVE_RESTORE,"Restore purchases" if billing.can_restore() else "Restore unavailable")
 	var detail: String = billing.error if restoring or billing.restore_status().phase=="failed" else purchase_message
 	if detail.is_empty(): detail=offer.error

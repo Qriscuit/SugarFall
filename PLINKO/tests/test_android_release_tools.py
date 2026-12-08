@@ -74,6 +74,42 @@ class PublicPackageIdentity(unittest.TestCase):
                             release.preset_identity()
 
 
+class LiveMonetizationPreflight(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.project = Path(scratch.name)
+        self.path = self.project / release.MONETIZATION_PATH
+        self.path.parent.mkdir()
+        self.config = {
+            'privacy_policy_url': 'https://publisher.example/privacy/?locale=en',
+            'billing': {'worker_url': 'https://commerce.example:443/'},
+        }
+
+    def test_checks_configuration_then_production_ad_profile(self):
+        self.path.write_text(json.dumps(self.config), encoding='utf-8')
+        with patch.object(release, 'preflight_production_ads') as ads:
+            release.preflight_live_monetization(self.project)
+        ads.assert_called_once_with(self.project)
+
+    def test_reports_all_missing_fields_without_toolchain_or_export(self):
+        self.path.write_text(json.dumps({'billing': []}), encoding='utf-8')
+        with patch.object(release, 'PROJECT', self.project), patch.object(release, 'configuration') as tools:
+            with patch.object(release.sys, 'argv', ['android_release.py', 'export', '--require-live-monetization']):
+                with self.assertRaisesRegex(RuntimeError, r'privacy_policy_url, billing\.worker_url'):
+                    release.main()
+        tools.assert_not_called()
+
+    def test_rejects_urls_the_client_cannot_use_and_redacts_values(self):
+        self.config['privacy_policy_url'] = 'https://user:example-secret@publisher.example/privacy/'
+        self.config['billing']['worker_url'] = 'https://commerce.example/v1/verify-purchase?token=example-token'
+        self.path.write_text(json.dumps(self.config), encoding='utf-8')
+        with self.assertRaisesRegex(RuntimeError, r'privacy_policy_url, billing\.worker_url') as error:
+            release.preflight_live_monetization(self.project)
+        self.assertNotIn('example-secret', str(error.exception))
+        self.assertNotIn('example-token', str(error.exception))
+
+
 class ReleaseBoundaries(unittest.TestCase):
     @staticmethod
     def artifact(cache, group='com.android.tools.build', name='bundletool', version='1.16.0', payload=b'bundletool'):

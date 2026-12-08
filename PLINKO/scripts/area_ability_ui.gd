@@ -18,11 +18,10 @@ var billing = preload("res://scripts/area_play_billing.gd").new()
 
 func _init(game): g=game
 
-func setup_store():
+func bind_store():
 	g.ability_access.bind_provider(billing)
 	if not billing.changed.is_connected(_store_changed): billing.changed.connect(_store_changed)
 	if not billing.purchase_result.is_connected(_store_result): billing.purchase_result.connect(_store_result)
-	billing.start(g)
 
 func _store_changed(): g.queue_redraw()
 
@@ -86,10 +85,20 @@ func card_confirming() -> bool:
 func purchase_pending() -> bool:
 	return g.ability_access.offer(g.area_id,owned()).pending
 
+func paid_actions_visible() -> bool:
+	return g.ability_access.preview_enabled() or g.purchase_store_visible()
+
 func can_restore() -> bool:
 	if owned(): return false
 	var retry = billing.has_method("needs_restore") and billing.needs_restore(g.ability_access.CATALOG[g.area_id].product_id)
 	return retry or g.ability_early_access(g.area_id) or g.ability_access.export_state().get("preview_receipts",{}).get(g.area_id,false)
+
+func show_restore_action() -> bool:
+	if can_restore(): return true
+	if not g.purchase_store_visible() or owned(): return false
+	var offer = g.ability_access.offer(g.area_id,false)
+	# Keep restore discoverable while Play is connecting or temporarily unavailable.
+	return not offer.available and not offer.pending
 
 func cancel_card_purchase():
 	g.ability_access.cancel_pending_preview()
@@ -97,9 +106,10 @@ func cancel_card_purchase():
 
 func buy_from_card():
 	if g.mode!="shop" or g.trial_active or owned() or g.profile_load_blocked or g.startup_blocked: return
+	if not paid_actions_visible(): return
 	if not g.run_id.is_empty() and not g.shift_claimed: return
 	if purchase_pending(): return
-	press_action("restore" if can_restore() else "early")
+	press_action("restore" if show_restore_action() else "early")
 
 func open(from_page: String):
 	if g.trial_active or (not g.run_id.is_empty() and not g.shift_claimed): return
@@ -118,8 +128,8 @@ func cancel_gestures():
 
 func action_at(p: Vector2) -> String:
 	if BACK_RECT.has_point(p): return "back"
-	if EARLY_RECT.has_point(p): return "confirm" if stage=="confirm" else "early"
-	if RESTORE_RECT.has_point(p): return "cancel" if stage=="confirm" else "restore"
+	if paid_actions_visible() and EARLY_RECT.has_point(p): return "confirm" if stage=="confirm" else "early"
+	if paid_actions_visible() and RESTORE_RECT.has_point(p): return "cancel" if stage=="confirm" else "restore"
 	if EARN_RECT.has_point(p) and stage=="details": return "earn"
 	return ""
 
@@ -248,8 +258,9 @@ func draw():
 	else:
 		g.centered("Unlocked" if owned() else gate_text(),512,23,g.TEAL if owned() else g.MUTED)
 		g.button(EARN_RECT,"Owned" if owned() else "Unlock · %s coins" % g.credits_text(cost()),not owned() and unlocked() and g.can_afford(cost()))
-		g.button(EARLY_RECT,"Owned" if owned() else "Unlock early · "+offer.price_label,offer.available)
-		g.centered("Test purchase · no charge" if offer.preview else ("" if offer.price_is_live else "Store unavailable"),778,21,g.MUTED)
-		g.button(RESTORE_RECT,"Restore purchases")
+		if paid_actions_visible():
+			g.button(EARLY_RECT,"Owned" if owned() else "Unlock early · "+offer.price_label,offer.available)
+			g.centered("Test purchase · no charge" if offer.preview else ("" if offer.price_is_live else "Store unavailable"),778,21,g.MUTED)
+			g.button(RESTORE_RECT,"Restore purchases")
 	if not message.is_empty(): g.fitted_text(message,Rect2(80,896,560,30),21,g.TEAL,true)
 	g.button(BACK_RECT,"Back",true)

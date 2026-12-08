@@ -34,7 +34,7 @@ var _request_epoch: int = 0
 var _simulation_enabled: bool = false
 
 static func preview_tools_allowed() -> bool:
-	return OS.has_feature("editor") and not OS.has_feature("sugarfall_public")
+	return OS.has_feature("editor") and not OS.has_feature("sugarfall_public") and "--sugarfall-qa" in OS.get_cmdline_user_args()
 
 func _init(allow_simulation: bool = true):
 	_simulation_enabled = allow_simulation and preview_tools_allowed() and not OS.has_feature("android")

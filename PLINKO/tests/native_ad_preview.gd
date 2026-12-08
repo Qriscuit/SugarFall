@@ -31,7 +31,7 @@ func capture():
 	var game=PreviewGame.new();viewport.add_child(game)
 	for resolution in [Vector2i(450,800),Vector2i(720,1280)]:
 		viewport.size=resolution;game.scale=Vector2.ONE*float(resolution.x)/720.0
-		for state in ["ready","loading","no-fill","privacy-error","earned","confirm"]:
+		for state in ["ready","loading","no-fill","privacy-error","privacy-checking","earned","confirm"]:
 			game.first_run_guide.reset();game.run_transition.finish();game.page_transition.enabled=false
 			game.mode="result";game.shift_claimed=false;game.run_id="native-ui-fixture";game.run_area_id="bakery"
 			game.bank=50;game.shift_coins=100;game.destroyed=12;game.result_peg_total=24;game.max_combo=4
@@ -42,7 +42,8 @@ func capture():
 			game.native_ad_service=service;service.initialize({})
 			if state=="loading": provider.inventory.rewarded=false
 			if state=="no-fill": provider.inventory.rewarded=false;provider.error={"rewarded":{"message":"No fill"}}
-			if state=="privacy-error": game.native_ad_message="Ad privacy setup is unavailable. Try again later."
+			if state=="privacy-error": provider.consent_ready=false;provider.consent_retryable=true
+			if state=="privacy-checking": provider.consent_ready=false;provider.consent_loading=true
 			if state=="earned":
 				service.request("rewarded","bakery",game.run_id,"render-fixture")
 				provider.reward_earned.emit(service.pending.id,{"amount":1})

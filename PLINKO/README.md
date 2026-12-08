@@ -1,6 +1,6 @@
 # Sugarfall — Android preview and public release candidate
 
-**Current Play candidate 0.8.0-rc7 uses `com.sungati.sugarfall`, as required by the owner-reported Console error.** [Signed Play build](docs/ANDROID_SUGARFALL_v0.8.0-rc7.md) · [Android 0.7.21-preview on Drive](docs/ANDROID_SUGARFALL_v0.7.21.md).
+**The signed Play candidate is 0.8.0-rc18, code 59, for `com.sungati.sugarfall`.** [Build links](BUILD_LINKS.txt) · [Latest delivered Android preview 0.7.21](docs/ANDROID_SUGARFALL_v0.7.21.md) · [Current release checklist](docs/RELEASE_READINESS_CHECKLIST.md).
 
 
 **CHG-054 restricted developer tools to the editor and fitted the Watch Ad button text.** [Android 0.7.20-preview on Drive](docs/ANDROID_SUGARFALL_v0.7.20.md) · [Signed Play candidate 0.8.0-rc6](docs/ANDROID_SUGARFALL_v0.8.0-rc6.md).
@@ -134,11 +134,11 @@ Android now uses the installed native Google Play Billing and AdMob/UMP SDKs. Hi
 
 ## Native ads and purchases
 
-Android ads load only after native consent permits requests and the SDK reports inventory ready. Current configuration selects Google's demo app and unit IDs in test mode. An automatic interstitial needs four distinct completed campaign attempts and 120 seconds of active campaign play since the last fullscreen ad. Ads do not start inside a run, Trial, onboarding, pause or background state. Missing inventory skips the break. The native result action is **Watch ad +N**; one real SDK earned callback creates a durable receipt for a 50% base-earnings bonus. Dismissal, failure and cancellation cannot invent a reward. Collect waits while an earned receipt needs saving, and duplicate callbacks cannot pay twice.
+Android ads load after native consent permits requests and the SDK reports inventory ready. Play builds use Sugarfall’s AdMob configuration. The shared preview uses Google’s demo inventory. An automatic interstitial needs four distinct completed campaign attempts and 120 seconds of active campaign play since the last fullscreen ad. Ads do not start inside a run, Trial, onboarding, pause or background state. Missing inventory skips the break. The native result action is **Watch ad +N**; one real SDK earned callback creates a durable receipt for a 50% base-earnings bonus. Dismissal, failure and cancellation cannot invent a reward. Collect waits while an earned receipt needs saving, and duplicate callbacks cannot pay twice.
 
 The permanent Bakery, Gelato and Crystal ability products use purchase option `early-unlock`, a US$2.99 design price each and Play's localized catalog prices. Pending payments grant nothing. The authenticated verifier must validate the exact package/product/token and acknowledgement before access is granted. Verified rights remain only in memory for at most 300 seconds and refresh at 240 seconds; explicit request-bound revocation removes the matching right. Saved local flags cannot grant store ownership. A saved paid run stays read-only on Home during an unavailable restore, with an inline Restore action; ordinary offline campaign play remains available.
 
-Firebase/Play verification is not configured or deployed, and the owner has not created an AdMob app record. Paid checkout therefore fails closed. Demo SDK inventory is separate from live monetization. Actual Android purchase/cancel/pending/restore/reinstall/refund/expiry and ad-playback acceptance remain OPEN. Settings exposes the native UMP privacy-options action when required. [Provider contracts and account setup](docs/NATIVE_MONETIZATION_STATUS.md).
+Public Android requests anonymous sessions and purchase verification from the deployed Sugarfall Cloudflare Worker. The production Worker verified and restored a paid Jam Burst purchase during Internal testing. Settings exposes the age and country controls and the native UMP privacy-options action when required. [Provider contracts and account setup](docs/NATIVE_MONETIZATION_STATUS.md) · [Phone verification](docs/AREA_PLAYTEST.md).
 
 ## Desktop debug simulation fixtures
 
@@ -146,7 +146,7 @@ Public Android builds show **Settings → Purchases → Remove automatic ads**. 
 
 Local **Ads & purchases - test** controls belong to desktop debug/developer fixtures. They are disabled on Android and public builds. Fake purchases cost no money and cannot establish production ownership. The simulator uses four completed attempts and 120 active seconds for automatic breaks, a shared fullscreen cooldown, a 50% rewarded bonus, and explicit Approve/Pending/Cancel/Fail outcomes. Baker's Toolkit is a simulator benefit.
 
-The desktop test controls can stage a break, simulate unavailable inventory, clear local benefits or reset fake store state. `monetization_service.gd`/`monetization_ui.gd` retain this independent fixture contract; native Android uses `native_ad_service.gd`, `admob_provider.gd`, `area_play_billing.gd` and `firebase_purchase_verifier.gd`. The `monetization_test` and `native_ads` save namespaces are separate. Source/GPU fixtures do not establish physical-device or live-provider acceptance.
+The desktop test controls can stage a break, simulate unavailable inventory, clear local benefits or reset fake store state. Android uses `native_ad_service.gd`, `admob_provider.gd` and `area_play_billing.gd`. Public Android uses `worker_purchase_verifier.gd` for the Worker connection. The `monetization_test` and `native_ads` save namespaces are separate. Phone and provider acceptance use the Play-installed build.
 
 ## Resume and compatibility
 
@@ -177,6 +177,8 @@ Import project.godot in Godot 4.6.3 and run the main scene. On this Windows setu
 The runner uses a disposable project copy and isolated saves. The food pass passed 392 assertions across gameplay, interruption/resume, balance, map, profiles and audio. A further 25 GPU preview checks verified all 14 textures, food mappings, transparent donut hole and rendered output. Evidence is in `../verification/food-theme-v1/` (`summary.json`, suite logs, `food-import-optimized.log`, `food-preview.log` and `gameplay-preview.png`). The preview stages all food types for art review; it is not a recorded live run. Drag aiming was also checked in the live Windows game.
 
 Unix-like environments can use `bash tests/run_tests.sh`. The `tests/v04_*` scripts contain historical balance comparisons and additional assertions. Simulated input is engineering evidence, not human fun, retention or completion-time validation.
+
+Ordinary launches from the editor use player Settings. The isolated test runners pass `--sugarfall-qa` after Godot's `--` separator when a fixture needs editor tools or simulated commerce. Use a disposable save profile for manual QA launches with this flag. Exported players ignore it.
 
 The current reset and migration checks live in `tests/reset_progress_qa.gd`, included as `reset-progress` in the isolated Windows runner. On Unix-like systems, use `bash tests/run_reset_progress_tests.sh`. The former profile-switch suite and its wrapper are retired.
 

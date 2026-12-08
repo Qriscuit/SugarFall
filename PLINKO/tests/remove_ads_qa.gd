@@ -6,7 +6,7 @@ const ResultUI = preload("res://scripts/result_comparison_ui.gd")
 const PRODUCT = "remove_ads"
 const OPTION = "remove-ads"
 const TOKEN = "fixture-remove-ads-token"
-const ENDPOINT = "https://example.invalid/verifyPurchase"
+const WORKER_ORIGIN = "https://example.invalid"
 
 var passed = 0
 var failures: Array[String] = []
@@ -35,15 +35,15 @@ class Play extends Node:
 		checkouts.append([product, option, offer])
 		return {"response_code": 0}
 
-class Verifier extends "res://scripts/firebase_purchase_verifier.gd":
+class Verifier extends "res://scripts/worker_purchase_verifier.gd":
 	signal release
 	var requests: Array = []
 	var hold_proof = false
 	var option = "remove-ads"
 
 	func _post(url: String, data: Dictionary, headers: PackedStringArray = PackedStringArray()) -> Dictionary:
-		if url.begins_with("https://identitytoolkit.googleapis.com/"):
-			return {"ok": true, "data": {"idToken": "synthetic.id.token", "refreshToken": "fixture", "expiresIn": "3600"}}
+		if url == WORKER_ORIGIN + SESSION_PATH:
+			return {"ok": true, "data": {"session_token": "synthetic.worker.token", "expires_in": 3600}}
 		requests.append({"url": url, "body": data.duplicate(), "headers": headers})
 		if hold_proof: await release
 		var proof = data.duplicate()
@@ -92,8 +92,7 @@ func fixture(file: String) -> Dictionary:
 	verifier.persist_auth = false
 	game.add_child(verifier)
 	game.purchase_verifier = verifier
-	game.setup_native_purchases({"billing": {"verification_url": ENDPOINT,
-		"firebase_web_api_key": "synthetic-key", "firebase_project_id": "demo-sugarfall"}})
+	game.setup_native_purchases({"billing": {"worker_url": WORKER_ORIGIN}})
 	billing._on_connected()
 	play.query_product_details_response.emit({"response_code": 0, "product_details": [{"product_id": PRODUCT,
 		"one_time_purchase_offer_details_list": [{"purchase_option_id": OPTION, "formatted_price": "€2.49"}]}]})
@@ -136,6 +135,9 @@ func finish_eligible_result(game, run_id: String):
 	check(game.finish_shift(), "Completed result with eligible ad cadence saves progress: " + run_id)
 
 func checkout(file: String):
+	var unconfigured_game = Game.new()
+	check(not unconfigured_game.automatic_ads_allowed(), "Public Play builds with an unconfigured verifier suppress automatic ads")
+	unconfigured_game.free()
 	var f = fixture(file)
 	var game = f.game
 	var buy: Rect2 = game.monetization_ui.NATIVE_BUY
@@ -178,7 +180,7 @@ func checkout(file: String):
 	check(f.play.checkouts.size() == 3 and f.verifier.requests.size() == 2 and not f.billing.has_entitlement(PRODUCT)
 		and f.billing.offer(PRODUCT).pending, "A successful native payment waits for the verifier before granting ownership")
 	var request: Dictionary = f.verifier.requests.back() if not f.verifier.requests.is_empty() else {}
-	check(request.get("url") == ENDPOINT and request.get("headers") == PackedStringArray(["Authorization: Bearer synthetic.id.token"])
+	check(request.get("url") == WORKER_ORIGIN + f.verifier.VERIFY_PATH and request.get("headers") == PackedStringArray(["Authorization: Bearer synthetic.worker.token"])
 		and request.get("body") == {"package_name": Billing.PACKAGE, "product_id": PRODUCT, "purchase_token": TOKEN}, "The real verifier authenticates and submits the exact Play purchase identifiers")
 	f.verifier.release.emit()
 	await process_frame

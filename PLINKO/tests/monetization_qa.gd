@@ -208,6 +208,7 @@ func check_result_boundaries():
 
 func check_rewarded_results():
 	var g = result_game()
+	check(g.reward_ad_available() and g.reward_ad_label() == "Watch ad +5", "The result uses the same ad action label for the QA provider")
 	g.collect_reward(true)
 	check(is_equal_approx(g.bank, 10.10), "Legacy direct Collect(true) cannot forge a rewarded bonus")
 	g.free()
