@@ -1,0 +1,8 @@
+/SugarFall.pck
+/.SugarFall.pck.*
+/.engine.*/
+/SugarFall.xcframework/*/*.a
+/MoltenVK.xcframework/
+/DerivedData/
+xcuserdata/
+*.xcresult/
